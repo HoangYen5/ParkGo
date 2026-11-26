@@ -1,0 +1,150 @@
+.page--evac {
+  display: flex;
+  flex-direction: column;
+  background: #1a1a1a;
+  color: #fff;
+  overflow: hidden;
+}
+
+.evac-banner {
+  background: var(--c-danger);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  font-size: var(--fs-md);
+}
+
+.evac-banner .ms {
+  font-size: 36px;
+}
+
+.evac-banner b {
+  display: block;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.evac-banner span {
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
+.evac-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 460px 1fr;
+}
+
+.evac-panel {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.evac-instruction {
+  background: var(--c-primary);
+  color: #1a1a1a;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+.evac-arrow {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  background: #1a1a1a;
+  color: var(--c-primary);
+  display: grid;
+  place-items: center;
+}
+
+.evac-arrow .ms {
+  font-size: 60px;
+}
+
+.evac-instruction small {
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.evac-instruction h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.evac-instruction p {
+  font-weight: 600;
+}
+
+.evac-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+
+.evac-meta span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.evac-from {
+  background: #262626;
+  border-color: #333;
+  color: #fff;
+}
+
+.evac-from .field__label {
+  color: #cfc9bd;
+}
+
+.evac-from .select {
+  background: #1a1a1a;
+  border-color: #444;
+}
+
+.safe-btn {
+  min-height: 68px;
+  font-size: var(--fs-lg);
+  background: #00c853;
+  color: #0b2e13;
+}
+
+.sos-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sos-row a {
+  text-decoration: none;
+}
+
+.evac-map-wrap {
+  position: relative;
+}
+
+.evac-map {
+  position: absolute;
+  inset: 0;
+}
+
+@media (max-width: 900px) {
+  .evac-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: 30vh 1fr;
+  }
+
+  .evac-map-wrap {
+    order: -1;
+  }
+}

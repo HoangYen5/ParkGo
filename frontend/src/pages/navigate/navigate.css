@@ -1,0 +1,263 @@
+.page--nav {
+  overflow: hidden;
+}
+
+.nav-side {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 11;
+}
+
+.nav-hud {
+  position: absolute;
+  top: 14px;
+  left: var(--gutter);
+  right: var(--gutter);
+  max-width: 560px;
+  z-index: 12;
+  display: grid;
+  gap: 8px;
+}
+
+.hud-card {
+  background: var(--c-secondary);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  box-shadow: var(--shadow-3);
+}
+
+.hud-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--c-primary);
+  color: var(--c-secondary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.hud-icon .ms {
+  font-size: 40px;
+}
+
+.hud-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.hud-text small {
+  color: var(--c-primary);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+.hud-text h1 {
+  font-size: clamp(20px, 2.4vw, 24px);
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 2px 0;
+}
+
+.hud-text p {
+  color: #cfc9bd;
+  font-size: var(--fs-sm);
+}
+
+.hud-dist {
+  display: grid;
+  justify-items: end;
+}
+
+.hud-dist b {
+  font-size: var(--fs-lg);
+  color: var(--c-primary);
+}
+
+.hud-dist small {
+  color: #cfc9bd;
+}
+
+.hud-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hud-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--c-surface);
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  box-shadow: var(--shadow-1);
+}
+
+.hud-stats .ms {
+  font-size: 16px;
+}
+
+.hud-progress {
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  box-shadow: var(--shadow-1);
+}
+
+.hud-progress small {
+  color: var(--c-text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.nav-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  background: var(--c-surface);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: 0 -8px 30px rgba(31, 31, 31, 0.15);
+  padding: 14px var(--gutter) 16px;
+  display: grid;
+  gap: 12px;
+  max-height: 56%;
+  overflow-y: auto;
+}
+
+@media (min-width: 901px) {
+  .nav-panel {
+    left: auto;
+    right: 76px;
+    top: 14px;
+    bottom: auto;
+    width: 400px;
+    border-radius: var(--radius-lg);
+    max-height: calc(100% - 28px);
+    align-content: start;
+  }
+
+  .nav-hud {
+    right: 500px;
+  }
+
+  .nav-side {
+    right: 14px;
+  }
+}
+
+.route-options {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+
+.confirm-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-color: var(--c-tertiary);
+  background: var(--c-tertiary-50);
+}
+
+.confirm-card > div {
+  flex: 1;
+}
+
+.confirm-card > .ms {
+  color: var(--c-tertiary);
+  font-size: 28px;
+}
+
+.steps summary {
+  cursor: pointer;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: var(--fs-sm);
+}
+
+.steps ol {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 2px;
+}
+
+.steps li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.steps li:hover {
+  background: var(--c-surface-2);
+}
+
+.steps li.is-current {
+  background: var(--c-primary-50);
+  outline: 1.5px solid var(--c-primary);
+}
+
+.steps li.is-done {
+  opacity: 0.55;
+}
+
+.step-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--c-surface-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.is-current .step-icon {
+  background: var(--c-primary);
+}
+
+.step-text {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-sm);
+}
+
+.step-text small {
+  color: var(--c-text-2);
+}
+
+.thumb-bar {
+  position: sticky;
+  bottom: -16px;
+  margin: 0 calc(-1 * var(--gutter)) -16px;
+  padding: 10px var(--gutter) 16px;
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-border);
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto;
+  gap: 8px;
+}
+
+.btn--icon {
+  width: var(--touch);
+  padding: 0;
+}

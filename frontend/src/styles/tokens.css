@@ -1,0 +1,95 @@
+/* Design tokens — theo design system "ParkGo 3D" trên Stitch
+   Primary #FFC107 (hổ phách) · Secondary #1F1F1F · Tertiary #2E7D32 · Neutral #5F5B53
+   Font: Be Vietnam Pro */
+:root {
+  --c-primary: #ffc107;
+  --c-primary-600: #ffb300;
+  --c-primary-700: #ff8f00;
+  --c-primary-50: #fff8e1;
+  --c-primary-100: #ffecb3;
+  --c-on-primary: #1a1a1a;
+
+  --c-secondary: #1f1f1f;
+  --c-secondary-80: #2b2b2b;
+  --c-on-secondary: #ffffff;
+
+  --c-tertiary: #2e7d32;
+  --c-tertiary-50: #e8f5e9;
+  --c-neutral: #5f5b53;
+
+  --c-free: #2e7d32;
+  --c-reserved: #f9a825;
+  --c-occupied: #d32f2f;
+  --c-blocked: #8d877c;
+  --c-info: #1e88e5;
+  --c-danger: #d32f2f;
+  --c-danger-50: #ffebee;
+  --c-ev: #00acc1;
+
+  --c-bg: #fafaf7;
+  --c-bg-warm: #f3efe6;
+  --c-surface: #ffffff;
+  --c-surface-2: #f6f3ec;
+  --c-surface-3: #ece7dc;
+  --c-border: #e4ded2;
+  --c-text: #1f1f1f;
+  --c-text-2: #5f5b53;
+  --c-text-3: #8d877c;
+
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgba(31, 31, 31, 0.06), 0 1px 3px rgba(31, 31, 31, 0.08);
+  --shadow-2: 0 4px 16px rgba(31, 31, 31, 0.1);
+  --shadow-3: 0 12px 32px rgba(31, 31, 31, 0.16);
+
+  --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs: 15px;
+  --fs-md: 17px;
+  --fs-lg: 20px;
+  --fs-xl: 26px;
+  --fs-2xl: 34px;
+
+  --rail-w: 88px;
+  --tabbar-h: 68px;
+  --touch: 48px;
+  --gutter: 16px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --c-bg: #151513;
+    --c-bg-warm: #1c1b18;
+    --c-surface: #22211e;
+    --c-surface-2: #2a2925;
+    --c-surface-3: #34332e;
+    --c-border: #3b3933;
+    --c-text: #f3f0ea;
+    --c-text-2: #c9c3b8;
+    --c-text-3: #9a9488;
+    --c-primary-50: #3a2f0b;
+    --c-tertiary-50: #16301a;
+    --c-danger-50: #3a1515;
+  }
+}
+
+:root[data-theme='dark'] {
+  --c-bg: #151513;
+  --c-bg-warm: #1c1b18;
+  --c-surface: #22211e;
+  --c-surface-2: #2a2925;
+  --c-surface-3: #34332e;
+  --c-border: #3b3933;
+  --c-text: #f3f0ea;
+  --c-text-2: #c9c3b8;
+  --c-text-3: #9a9488;
+  --c-primary-50: #3a2f0b;
+  --c-tertiary-50: #16301a;
+  --c-danger-50: #3a1515;
+}

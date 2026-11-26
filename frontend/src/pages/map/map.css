@@ -1,0 +1,158 @@
+.page--map {
+  overflow: hidden;
+}
+
+.map-search {
+  position: absolute;
+  top: 16px;
+  left: var(--gutter);
+  right: 76px;
+  max-width: 440px;
+  z-index: 12;
+}
+
+@media (min-width: 901px) {
+  .map-search {
+    left: 20px;
+    width: 400px;
+  }
+
+  .page--map .lod-indicator {
+    left: calc(50% + 210px);
+  }
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--c-secondary);
+  color: var(--c-primary);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.map-side {
+  position: absolute;
+  right: 14px;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-end;
+  z-index: 11;
+}
+
+@media (max-width: 900px) {
+  .page--map .lod-indicator {
+    top: 78px;
+    left: var(--gutter);
+    transform: none;
+    max-width: calc(100% - 100px);
+    overflow: hidden;
+  }
+
+  .map-side {
+    top: 76px;
+  }
+
+  .map-side .floor-switcher {
+    max-height: 34vh;
+  }
+}
+
+.sheet-content {
+  display: grid;
+  gap: 14px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet-title {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.slot-code {
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.progress--stack {
+  display: flex;
+  height: 10px;
+}
+
+.progress--stack > span {
+  border-radius: 0;
+}
+
+.suggest-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--c-primary);
+  background: var(--c-primary-50);
+  text-align: left;
+}
+
+.suggest-card__text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  font-size: var(--fs-sm);
+}
+
+.suggest-card__text b {
+  font-size: var(--fs-md);
+}
+
+.suggest-card__text small {
+  font-weight: 700;
+  color: #b26a00;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 11px;
+}
+
+.quick-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.sheet-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.hint {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+  background: var(--c-surface-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+}
+
+.hint .ms {
+  font-size: 18px;
+}
