@@ -1,0 +1,41 @@
+flowchart TB
+  subgraph L_staff["Nhân viên vận hành"]
+    direction TB
+    n1((" "))
+    n2("Mở mục Khóa khu vực trên Điều hành")
+    n3{"Khóa hay mở?"}
+    n4("Chọn khu vực đang khóa, bấm Mở")
+    n7("Chọn tầng, dãy, nhập lý do")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n5("Gọi release_zone(lock_id)")
+    n8("Tạo đa giác WKT bao dãy, gọi lock_zone")
+    n12("Cập nhật bản đồ, danh sách khu đang cách ly")
+    n13(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n6("released_at = now(); ô BLOCKED → FREE; mở lại cạnh; tính lại chi phí")
+    n9("INSERT zone_lock (created_by lấy từ JWT)")
+    n10("Ô FREE trong vùng → BLOCKED; đóng cạnh mạng trong vùng")
+    n11("refresh_slot_travel_cost(): tính lại chi phí từ cổng")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 -->|"Mở"| n4
+  n4 --> n5
+  n5 --> n6
+  n3 -->|"Khóa"| n7
+  n7 --> n8
+  n8 --> n9
+  n9 --> n10
+  n10 --> n11
+  n11 --> n12
+  n12 --> n13
+  n6 --> n12
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n13 startEnd
+  style L_staff fill:#ffe6cc,stroke:#d79b00
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

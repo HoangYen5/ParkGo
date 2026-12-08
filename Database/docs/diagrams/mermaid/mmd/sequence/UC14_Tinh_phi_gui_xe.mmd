@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  participant api as Hàm API api.*
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  api->>ops: complete_session(session, gate)
+  ops->>db: SELECT vehicle_type, entered_at
+  ops->>ops: calc_fee(loại xe, giờ vào, now())
+  ops->>db: SELECT * FROM ops.tariff WHERE vehicle_type
+  db-->>ops: block_minutes, first/next_block_vnd, free_minutes
+  alt phút ≤ free_minutes
+    ops->>ops: phí = 0
+  else vượt thời gian miễn phí
+    ops->>ops: phí = first + (ceil(phút / block) − 1) × next
+  end
+  ops->>db: UPDATE parking_session SET fee_vnd, status = COMPLETED
+  ops-->>api: session_id

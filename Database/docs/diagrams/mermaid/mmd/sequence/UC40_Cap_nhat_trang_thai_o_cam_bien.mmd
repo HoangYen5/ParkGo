@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant sensor as «device» Cảm biến đỗ xe
+  participant pg as PostgREST (schema api)
+  participant iot as Thu nhận IoT iot.*
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  participant fe as Giao diện web (Map / Dashboard)
+  sensor->>pg: POST /rpc/sensor_update {device_id, occupied, distance_cm} + token gateway
+  pg->>iot: iot.ingest_sensor()
+  iot->>db: UPDATE iot.device (last_seen_at, ONLINE) RETURNING slot_id
+  iot->>db: INSERT iot.sensor_event
+  alt occupied = true
+    iot->>ops: confirm_parked(slot)
+    ops->>db: phiên → PARKED · ô → OCCUPIED
+  else occupied = false
+    iot->>ops: slot_vacated(slot)
+    ops->>db: left_slot_at · ô OCCUPIED → FREE
+  end
+  db->>db: trigger: slot_status_log (SENSOR) + pg_notify
+  iot-->>pg: trạng thái mới
+  pg-->>sensor: 200
+  fe->>pg: GET /slot_states (chu kỳ 3 giây)
+  pg-->>fe: trạng thái ô mới

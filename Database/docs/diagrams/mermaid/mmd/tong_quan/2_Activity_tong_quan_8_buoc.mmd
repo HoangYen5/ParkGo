@@ -1,0 +1,45 @@
+flowchart TB
+  subgraph L1["Người gửi xe (web / mobile)"]
+    direction TB
+    s0((" ")) --> a1("Bước 1 — Tới cổng vào, mở Gửi xe: nhập biển số, cổng, loại xe, điểm đến")
+    a1 --> d1{"Chủ xe là cư dân?"}
+    d1 -->|Có| a2("Khai báo họ tên, SĐT, căn hộ")
+    a5("Thông báo bãi đã đầy") --> e1(((" ")))
+    a9("Bước 5 — Nhận vé điện tử, xem tuyến 3D, chỉ dẫn từng bước")
+    a10("Lái xe tới ô và đỗ xe")
+    a13("Đi tới căn hộ / tiện ích. Khi về: Xe của tôi → tìm xe")
+    a14("Bước 7 — Ra cổng: biển số + mã vé (cư dân có thể quẹt thẻ RFID)")
+  end
+  subgraph L2["Hệ thống ParkGo (PostgREST + PostGIS)"]
+    direction TB
+    a3("Chuẩn hóa biển số, kiểm tra phiên đang mở, lưu ops.vehicle")
+    a4("Bước 2 — Xếp hạng ô FREE theo thời gian lái + đi bộ tới điểm đến")
+    d2{"Còn ô phù hợp?"}
+    a6("Bước 3 — Khóa ô (FOR UPDATE SKIP LOCKED) → RESERVED, tạo phiên + mã vé")
+    f1[" "]
+    a7("Bước 4 — net.shortest_path (DRIVING) → GeoJSON 3D")
+    a12("Bước 6 — ingest_sensor → confirm_parked: ô OCCUPIED, phiên PARKED")
+    a15("complete_session: tính phí theo ops.tariff, phiên COMPLETED")
+    a16("Bước 8 — Trả ô về FREE, cập nhật bản đồ") --> e2(((" ")))
+  end
+  subgraph L3["Thiết bị IoT (barrier, cảm biến)"]
+    direction TB
+    a8("Mở barrier cổng vào")
+    a11("Cảm biến phát hiện xe (occupied = true)")
+    a17("Mở barrier cổng ra")
+  end
+  d1 -->|Không| a3
+  a2 --> a3 --> a4 --> d2
+  d2 -->|Không| a5
+  d2 -->|Có| a6 --> f1
+  f1 --> a7 & a8
+  a7 --> a9 --> a10 --> a11 --> a12 --> a13 --> a14 --> a15
+  a15 --> a17
+  a15 --> a16
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  classDef bar fill:#000,stroke:#000,color:#000
+  class s0,e1,e2 startEnd
+  class f1 bar
+  style L1 fill:#dae8fc,stroke:#6c8ebf
+  style L2 fill:#fff2cc,stroke:#d6b656
+  style L3 fill:#e1d5e7,stroke:#9673a6

@@ -1,0 +1,43 @@
+flowchart TB
+  subgraph L_user["Người gửi xe"]
+    direction TB
+    n1((" "))
+    n2("Mở Chỉ đường (/navigate) từ vé")
+    n4("Chọn chế độ: lái xe, đi bộ, xe lăn")
+    n11("Di chuyển theo chỉ dẫn")
+    n12{"Đã tới đích?"}
+    n13("Xác nhận đã đỗ (UC09) nếu đích là ô đỗ")
+    n14(((" ")))
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("Xác định điểm đầu (cổng / ô) và điểm cuối (ô / căn hộ)")
+    n5("Gọi route(from_node, to_nodes, mode)")
+    n8("Báo không có đường (khu vực bị khóa)")
+    n9(((" ")))
+    n10("Vẽ tuyến 3D, chia chặng theo tầng, chỉ dẫn từng bước")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n6("net.shortest_path: Dijkstra trên cạnh cho phép theo chế độ, bỏ cạnh đóng")
+    n7{"Tìm được tuyến?"}
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7
+  n7 -->|"Không"| n8
+  n8 --> n9
+  n7 -->|"Có"| n10
+  n10 --> n11
+  n11 --> n12
+  n12 -->|"Có"| n13
+  n13 --> n14
+  n12 -->|"Chưa"| n11
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n9,n14 startEnd
+  style L_user fill:#dae8fc,stroke:#6c8ebf
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

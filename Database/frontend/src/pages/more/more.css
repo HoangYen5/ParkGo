@@ -1,0 +1,55 @@
+.account {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px var(--gutter) 40px;
+  display: grid;
+  gap: 16px;
+}
+
+.profile {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.profile__avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--c-secondary);
+  color: var(--c-primary);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.profile h1 {
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.account-card {
+  display: grid;
+  gap: 12px;
+}
+
+.account-card h2 {
+  font-size: var(--fs-md);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.account-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  padding: 8px 0;
+}
+
+.account-link > div {
+  flex: 1;
+  display: grid;
+}

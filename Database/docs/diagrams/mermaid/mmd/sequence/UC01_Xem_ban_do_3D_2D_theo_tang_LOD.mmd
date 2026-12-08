@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (MapPage / SceneView)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant db as Bảng CSDL PostGIS
+  user->>fe: Mở /map
+  fe->>pg: POST /rpc/building_model
+  pg->>api: api.building_model()
+  api->>db: SELECT building, level, space, parking_slot, net.node, net.edge, iot.device, model_asset
+  db-->>api: bản ghi + hình học 3D
+  api-->>pg: JSON mô hình (LOD0–LOD3)
+  pg-->>fe: 200 JSON
+  fe->>fe: dựng cảnh 3D, LOD theo khoảng cách camera
+  fe-->>user: hiển thị mô hình tòa nhà
+  user->>fe: chọn tầng B2, bật cắt tầng
+  fe->>fe: làm mờ tầng khác, vẽ mặt bằng 2D
+  loop mỗi 3 giây khi trang đang mở
+    fe->>pg: GET /slot_states
+    pg->>db: SELECT slot_id, status FROM api.slot_states
+    db-->>pg: trạng thái ô
+    pg-->>fe: 200 [{slot_id, status}]
+    fe->>fe: tô màu ô FREE / RESERVED / OCCUPIED / BLOCKED
+  end

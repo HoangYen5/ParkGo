@@ -1,0 +1,35 @@
+flowchart TB
+  subgraph L_iot["Thiết bị IoT"]
+    direction TB
+    n1((" "))
+    n2("Đầu đọc RFID ở cổng vào đọc thẻ")
+    n3("Gửi vehicle_entry(rfid_tag, gate)")
+    n9("Bảng LED báo hết chỗ, barrier đóng")
+    n10(((" ")))
+    n11("Bảng LED hiện ô được cấp; barrier mở")
+    n12(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("Tìm ops.vehicle theo rfid_tag")
+    n5{"Thẻ đã đăng ký?"}
+    n6("Tạo hồ sơ tạm GUEST_ (VISITOR)")
+    n7("allocate_slot: xếp hạng ô (UC12), khóa ô → RESERVED, tạo phiên")
+    n8{"Cấp được chỗ?"}
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 -->|"Không"| n6
+  n5 -->|"Có"| n7
+  n7 --> n8
+  n8 -->|"Không"| n9
+  n9 --> n10
+  n8 -->|"Có"| n11
+  n11 --> n12
+  n6 --> n7
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n10,n12 startEnd
+  style L_iot fill:#e1d5e7,stroke:#9673a6
+  style L_sys fill:#fff2cc,stroke:#d6b656

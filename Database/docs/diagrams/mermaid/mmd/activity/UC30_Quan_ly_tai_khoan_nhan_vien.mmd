@@ -1,0 +1,49 @@
+flowchart TB
+  subgraph L_admin["Quản trị viên"]
+    direction TB
+    n1((" "))
+    n2("Mở Dữ liệu & TK → tab Người dùng & phân quyền")
+    n9{"Tạo mới hay sửa?"}
+    n10("Đổi họ tên / vai trò / khóa")
+    n13("Nhập username, họ tên, vai trò, mật khẩu")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3{"Vai trò ADMIN?"}
+    n4("Báo không đủ quyền (403)")
+    n5(((" ")))
+    n6("Gọi staff_users() + Bearer")
+    n8("Hiện bảng tài khoản và ma trận quyền")
+    n11("update_staff(…)")
+    n14("create_staff(…)")
+    n16("Làm mới danh sách")
+    n17(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n7("SET ROLE gis_admin; trả danh sách (không có password_hash)")
+    n12("Chặn tự khóa / tự hạ quyền; cập nhật")
+    n15("Kiểm tra username ^[a-z0-9_.]{3,32}$, mật khẩu ≥ 8 ký tự; băm bcrypt; INSERT")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 -->|"Không"| n4
+  n4 --> n5
+  n3 -->|"Có"| n6
+  n6 --> n7
+  n7 --> n8
+  n8 --> n9
+  n9 -->|"Sửa"| n10
+  n10 --> n11
+  n11 --> n12
+  n9 -->|"Tạo mới"| n13
+  n13 --> n14
+  n14 --> n15
+  n15 --> n16
+  n16 --> n17
+  n12 --> n16
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n5,n17 startEnd
+  style L_admin fill:#f8cecc,stroke:#b85450
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

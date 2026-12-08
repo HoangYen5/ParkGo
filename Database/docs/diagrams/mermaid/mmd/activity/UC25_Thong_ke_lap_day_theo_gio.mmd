@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph L_staff["Nhân viên vận hành"]
+    direction TB
+    n1((" "))
+    n2("Xem biểu đồ lấp đầy trên Điều hành")
+    n8("Nhận định giờ cao điểm, điều phối nhân lực")
+    n9(((" ")))
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("GET /occupancy_hourly + Bearer")
+    n7("Vẽ biểu đồ đường 24 giờ")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("Sinh 24 mốc giờ gần nhất")
+    n5("Mỗi ô, mỗi giờ: trạng thái cuối cùng theo slot_status_log")
+    n6("Tỷ lệ % = (OCCUPIED + RESERVED) / tổng ô")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7
+  n7 --> n8
+  n8 --> n9
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n9 startEnd
+  style L_staff fill:#ffe6cc,stroke:#d79b00
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

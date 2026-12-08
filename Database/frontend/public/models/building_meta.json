@@ -1,0 +1,88 @@
+{
+  "source": "bcons-green-topaz-detailed.blend",
+  "blender": "5.3.0",
+  "frames": {
+    "tower": {
+      "blender": [
+        -43.3,
+        -31.1,
+        43.2,
+        30.8
+      ],
+      "db": [
+        5.88,
+        -0.59,
+        99.41,
+        66.47
+      ]
+    },
+    "podium": {
+      "blender": [
+        -55.0,
+        -35.0,
+        55.0,
+        34.0
+      ],
+      "db": [
+        0,
+        0,
+        105,
+        65.88
+      ]
+    }
+  },
+  "z": {
+    "blender": [
+      -6.6,
+      -3.3,
+      0.0,
+      4.5,
+      42.9
+    ],
+    "db": [
+      -6.5,
+      -3.3,
+      0.0,
+      4.5,
+      44.1
+    ]
+  },
+  "files": {
+    "building_lod2.glb": {
+      "faces": 54792,
+      "bytes": 531356,
+      "nodes": [
+        "LOD2_Tang_02___Can_ho",
+        "LOD2_Tang_03___Can_ho",
+        "LOD2_Tang_04___Can_ho",
+        "LOD2_Tang_05___Can_ho",
+        "LOD2_Tang_06___Can_ho",
+        "LOD2_Tang_07___Can_ho",
+        "LOD2_Tang_08___Can_ho",
+        "LOD2_Tang_09___Can_ho",
+        "LOD2_Tang_10___Can_ho",
+        "LOD2_Tang_11___Can_ho",
+        "LOD2_Tang_12___Can_ho",
+        "LOD2_Tang_13___Can_ho",
+        "LOD2_Tang_01___Shophouse",
+        "LOD2_Mai",
+        "LOD2_Ham_B2___Gui_o_to",
+        "LOD2_Ham_B1___Gui_xe_may",
+        "LOD2_Mat_dat___Duong_di___Thoat_hiem"
+      ]
+    },
+    "building_detail.glb": {
+      "faces": 216223,
+      "bytes": 2263464,
+      "nodes": [
+        "LOD3_Tang_02_13___Chi_tiet_kien_truc",
+        "LOD3_Tang_02___Can_ho_mau_Kenney_CC0",
+        "LOD3_Tang_01___Noi_that_va_sanh",
+        "LOD3_Mai___Thiet_bi_ky_thuat",
+        "LOD3_Mat_dat___Lop_phu_san_trong",
+        "LOD3_Ham_B1___Thiet_bi_an_toan",
+        "LOD3_Ham_B2___Thiet_bi_an_toan"
+      ]
+    }
+  }
+}

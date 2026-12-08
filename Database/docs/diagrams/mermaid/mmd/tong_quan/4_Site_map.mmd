@@ -1,0 +1,37 @@
+flowchart TB
+  root["ParkGo 3D — SPA (Vite + Three.js), định tuyến #/route"]
+  root --> pub["Khu công khai<br>người gửi xe, khách — không đăng nhập"]
+  root --> mgr["Khu quản lý<br>bộ phận quản lý — đăng nhập JWT"]
+  pub --> map["Bản đồ /map<br>menu rail + tab"]
+  pub --> find["Gửi xe /find<br>menu rail + tab"]
+  pub --> nav["Chỉ đường /navigate<br>menu rail"]
+  pub --> mycar["Xe của tôi /my-car<br>menu rail + tab"]
+  pub --> more["Tiện ích /more<br>menu tab (mobile)"]
+  pub --> evac["Sơ tán /evacuation"]
+  pub --> login["Đăng nhập quản lý /login"]
+  mgr --> dash["Điều hành /dashboard<br>quyền OPERATOR, ADMIN"]
+  mgr --> adm["Dữ liệu và TK /admin<br>chỉ ADMIN"]
+  map --- f_map["• Mô hình 3D, LOD theo khoảng cách camera<br>• Mặt bằng 2D từng tầng<br>• Chọn tầng, cắt tầng<br>• Màu trạng thái ô (3 giây)<br>• Bấm ô / phòng xem thông tin"]
+  find --- f_find["B1 Biển số; Khách vãng lai / Cư dân (họ tên, SĐT, căn hộ)<br>B2 Cổng vào, loại xe<br>B3 Điểm đến<br>• Ô gợi ý (Dijkstra)<br>• Giữ chỗ → vé 6 ký tự"]
+  nav --- f_nav["• Lái xe: cổng → ô<br>• Đi bộ: ô → căn hộ<br>• Chế độ xe lăn<br>• Chỉ dẫn từng bước<br>• Xác nhận đã đỗ"]
+  mycar --- f_mycar["Tab Xe đang đỗ: vé, vị trí, phí tạm tính, Hủy giữ chỗ, Ra bãi<br>Tab Tìm biển số: vị trí xe<br>• Mở vé bằng biển số + mã vé"]
+  more --- f_more["• Điểm đến mặc định<br>• Lối tắt Sơ tán, Chỉ đường<br>• Đăng nhập / Đăng xuất"]
+  evac --- f_evac["• Tuyến tới lối thoát gần nhất<br>• Không dùng thang máy<br>• Né khu vực bị khóa"]
+  login --- f_login["• Tên đăng nhập + mật khẩu<br>• JWT hạn 8 giờ<br>• Quay lại trang yêu cầu"]
+  dash --- f_dash["• KPI, bản đồ trạng thái theo tầng<br>• Biểu đồ lấp đầy theo giờ<br>• Danh sách phiên + chủ xe cư dân<br>• Cho xe ra, hủy giữ chỗ<br>• Đổi trạng thái ô<br>• Khóa / mở khu vực"]
+  adm --- f_adm["Tab Dữ liệu không gian (LOD)<br>Tab Mạng chỉ đường (topology)<br>Tab Người dùng và phân quyền"]
+  find -.->|Bắt đầu dẫn đường| nav
+  find -.->|Xem xe của tôi| mycar
+  mycar -.->|Chỉ đường tới xe| nav
+  more -.->|Sơ tán| evac
+  more -.->|Đăng nhập| login
+  login -.->|Đăng nhập thành công| dash
+  dash -.->|ADMIN| adm
+  classDef pubc fill:#dae8fc,stroke:#6c8ebf
+  classDef opc fill:#ffe6cc,stroke:#d79b00
+  classDef adc fill:#f8cecc,stroke:#b85450
+  classDef feat fill:#fff,stroke:#999,text-align:left
+  class pub,map,find,nav,mycar,more,evac,login pubc
+  class mgr,dash opc
+  class adm adc
+  class f_map,f_find,f_nav,f_mycar,f_more,f_evac,f_login,f_dash,f_adm feat

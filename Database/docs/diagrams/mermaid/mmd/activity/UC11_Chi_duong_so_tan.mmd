@@ -1,0 +1,36 @@
+flowchart TB
+  subgraph L_user["Người gửi xe"]
+    direction TB
+    n1((" "))
+    n2("Mở Sơ tán (/evacuation) từ Tiện ích")
+    n10("Di chuyển theo tuyến sơ tán")
+    n11(((" ")))
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("Xác định vị trí hiện tại (ô của vé hoặc chọn trên bản đồ)")
+    n4("Gọi evacuation_route(from_node)")
+    n7("Cảnh báo không có tuyến an toàn")
+    n8(((" ")))
+    n9("Vẽ tuyến tới lối thoát gần nhất, nhấn mạnh cầu thang bộ")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n5("route tới mọi node EXIT, chế độ EVACUATION (không thang máy, bỏ cạnh đóng)")
+    n6{"Có lối thoát tới được?"}
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 -->|"Không"| n7
+  n7 --> n8
+  n6 -->|"Có"| n9
+  n9 --> n10
+  n10 --> n11
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n8,n11 startEnd
+  style L_user fill:#dae8fc,stroke:#6c8ebf
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

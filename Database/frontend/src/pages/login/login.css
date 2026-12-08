@@ -1,0 +1,95 @@
+.page--login {
+  background: var(--c-bg-warm);
+}
+
+.login {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 48px var(--gutter);
+  display: grid;
+  gap: 16px;
+}
+
+.login-card {
+  display: grid;
+  gap: 14px;
+  padding: 28px 24px;
+  box-shadow: var(--shadow-2);
+  border: 0;
+}
+
+.login-card h1 {
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.login-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--c-secondary);
+  color: var(--c-primary);
+  display: grid;
+  place-items: center;
+}
+
+.login-icon .ms {
+  font-size: 32px;
+}
+
+.login-form {
+  display: grid;
+  gap: 14px;
+}
+
+.login-error {
+  color: var(--c-danger);
+  background: var(--c-danger-50);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.login-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--fs-sm);
+  background: var(--c-primary-50);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+}
+
+.login-demo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--c-border);
+  font-size: var(--fs-sm);
+}
+
+.login-demo b {
+  width: 100%;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.login-public {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.login-public > div {
+  flex: 1;
+  min-width: 180px;
+}
+
+.login-public > .ms {
+  color: var(--c-primary-700);
+  font-size: 30px;
+}

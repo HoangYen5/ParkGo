@@ -1,0 +1,14 @@
+{
+  "name": "parkgo-tools",
+  "private": true,
+  "type": "module",
+  "description": "Sinh dữ liệu không gian & kiểm thử CSDL PostGIS (PGlite)",
+  "scripts": {
+    "seed": "node generate-seed.mjs",
+    "test:db": "node test-db.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite-postgis": "^0.3.0"
+  }
+}

@@ -1,0 +1,18 @@
+sequenceDiagram
+  autonumber
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  participant gw as Gateway realtime (đề xuất)
+  participant fe as Giao diện web (Map / Dashboard)
+  participant pg as PostgREST (schema api)
+  ops->>db: UPDATE indoor.parking_slot SET status
+  db->>db: trigger slot_status_changed: INSERT slot_status_log
+  db->>gw: pg_notify('slot_status', JSON)
+  alt có gateway (mở rộng đề xuất)
+    gw->>fe: đẩy sự kiện WebSocket / SSE
+    fe->>fe: đổi màu ô ngay
+  else hiện tại: chưa có gateway
+    fe->>pg: GET /slot_states (mỗi 3 giây)
+    pg-->>fe: trạng thái mới
+    fe->>fe: đổi màu ô
+  end

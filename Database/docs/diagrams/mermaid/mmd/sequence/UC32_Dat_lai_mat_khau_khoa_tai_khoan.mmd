@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor admin as Quản trị viên
+  participant fe as Giao diện web (AdminPage (UsersView))
+  participant pg as PostgREST (schema api)
+  participant auth as Xác thực api.login / auth.*
+  participant db as Bảng CSDL PostGIS
+  alt đặt lại mật khẩu
+    admin->>fe: nhập mật khẩu mới
+    fe->>pg: POST /rpc/reset_staff_password {username, password} + Bearer
+    pg->>auth: api.reset_staff_password(): hash_password (≥ 8 ký tự)
+    auth->>db: UPDATE staff_user SET password_hash
+  else khóa / mở tài khoản
+    admin->>fe: bấm Khóa / Mở
+    fe->>pg: POST /rpc/update_staff {username, active}
+    pg->>auth: api.update_staff(): không cho tự khóa mình
+    auth->>db: UPDATE staff_user SET active
+  end
+  pg-->>fe: 200 / 400
+  fe-->>admin: thông báo kết quả

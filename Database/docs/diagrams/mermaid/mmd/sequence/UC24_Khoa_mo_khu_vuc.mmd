@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor staff as Nhân viên vận hành
+  participant fe as Giao diện web (DashboardPage)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant net as Mạng chỉ đường net.*
+  participant db as Bảng CSDL PostGIS
+  staff->>fe: chọn tầng B2, dãy C, lý do “Bảo trì”
+  fe->>fe: dựng POLYGON WKT bao dãy
+  fe->>pg: POST /rpc/lock_zone {level_id, polygon_wkt, reason} + Bearer
+  pg->>ops: ops.lock_zone()
+  ops->>db: INSERT ops.zone_lock (created_by từ request.jwt.claims)
+  ops->>db: ô FREE ST_Intersects vùng → BLOCKED
+  ops->>db: net.edge trong vùng: is_closed = true
+  ops->>net: refresh_slot_travel_cost()
+  net-->>ops: đã tính lại
+  ops-->>pg: lock_id
+  pg-->>fe: 200
+  fe-->>staff: vùng khóa hiển thị trên bản đồ
+  opt mở lại khu vực
+    fe->>pg: POST /rpc/release_zone {lock_id}
+    pg->>ops: ops.release_zone(): ô → FREE, mở cạnh, tính lại chi phí
+    pg-->>fe: 200
+  end

@@ -1,0 +1,15 @@
+sequenceDiagram
+  autonumber
+  actor admin as Quản trị viên
+  participant fe as Giao diện web (AdminPage (network))
+  participant pg as PostgREST (schema api)
+  participant net as Mạng chỉ đường net.*
+  participant db as Bảng CSDL PostGIS
+  admin->>fe: mở tab Mạng chỉ đường
+  fe->>pg: POST /rpc/topology_report + Bearer
+  pg->>net: SET ROLE gis_admin · net.topology_report()
+  net->>db: count node, edge, is_closed · slot thiếu node
+  net->>net: duyệt đồ thị từ một node → số node tới được
+  net-->>pg: {nodes, edges, connected, isolated_nodes, engine}
+  pg-->>fe: 200
+  fe-->>admin: hiện báo cáo topology

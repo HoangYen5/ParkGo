@@ -1,0 +1,42 @@
+flowchart TB
+  subgraph L_staff["Nhân viên vận hành"]
+    direction TB
+    n1((" "))
+    n2("Mở /login (từ Tiện ích hoặc bị chuyển hướng)")
+    n3("Nhập tên đăng nhập, mật khẩu")
+    n10("Làm việc trên trang quản lý")
+    n11{"Đăng xuất hoặc token hết hạn?"}
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n4("Gọi login(username, password)")
+    n7("Báo sai tên đăng nhập hoặc mật khẩu")
+    n9("Lưu token (sessionStorage); hiện menu Quản lý; về trang được yêu cầu")
+    n12("Xóa token, về trang Bản đồ")
+    n13(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n5("Tìm staff_user đang hoạt động; so khớp bcrypt")
+    n6{"Đúng thông tin?"}
+    n8("Ký JWT HS256 {role, username, exp 8 giờ}; cập nhật last_login_at")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 -->|"Sai"| n7
+  n6 -->|"Đúng"| n8
+  n8 --> n9
+  n9 --> n10
+  n10 --> n11
+  n11 -->|"Có"| n12
+  n12 --> n13
+  n7 --> n3
+  n11 -->|"Chưa"| n10
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n13 startEnd
+  style L_staff fill:#ffe6cc,stroke:#d79b00
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph L_admin["Quản trị viên"]
+    direction TB
+    n1((" "))
+    n2("Mở Dữ liệu & TK → tab Dữ liệu không gian")
+    n5("Chọn mức LOD, tầng; chọn đối tượng")
+    n7{"Đổi trạng thái ô?"}
+    n8("Chọn trạng thái mới")
+    n10("Xuất / đối chiếu dữ liệu với QGIS qua view baocao.*")
+    n11(((" ")))
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("GET /lod_features + Bearer")
+    n6("Hiện bảng thuộc tính, tô sáng đối tượng trên cảnh 3D")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("v_lod_features: LOD0 tòa nhà, LOD1 tầng, LOD2 không gian / ô, LOD3 thiết bị → GeoJSON 3D")
+    n9("set_slot_status (như UC23)")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7
+  n7 -->|"Có"| n8
+  n8 --> n9
+  n7 -->|"Không"| n10
+  n10 --> n11
+  n9 --> n5
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n11 startEnd
+  style L_admin fill:#f8cecc,stroke:#b85450
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

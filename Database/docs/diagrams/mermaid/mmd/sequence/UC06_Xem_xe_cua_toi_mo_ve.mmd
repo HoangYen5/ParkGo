@@ -1,0 +1,29 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (MyCarPage)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  user->>fe: mở “Xe của tôi”
+  fe->>fe: đọc vé từ localStorage
+  opt chưa có vé trên thiết bị
+    user->>fe: nhập biển số + mã vé
+  end
+  fe->>pg: POST /rpc/my_session {plate, ticket}
+  pg->>api: api.my_session()
+  api->>ops: session_by_ticket(plate, ticket)
+  ops->>db: phiên JOIN xe WHERE plate_key, ticket_code, status IN (RESERVED, PARKED)
+  db-->>ops: phiên
+  alt khớp
+    ops-->>api: session_id
+    api->>db: public_session_json: ô, tầng, giờ, phí tạm tính (không có thông tin chủ xe)
+    api-->>pg: JSON phiên
+    pg-->>fe: 200
+    fe-->>user: hiện thông tin xe + bản đồ
+  else không khớp
+    ops-->>api: RAISE 28000
+    pg-->>fe: 403
+    fe-->>user: báo vé không hợp lệ
+  end
