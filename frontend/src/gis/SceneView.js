@@ -66,7 +66,7 @@ export class SceneView {
   #initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(PALETTE.background);
-    this.scene.fog = new THREE.Fog(PALETTE.background, 700, 1800); // xa đủ để LOD1 (camera > 300 m) vẫn rõ
+    this.scene.fog = new THREE.Fog(PALETTE.background, 700, 1800); // xa đủ để LOD0–1 (camera > 300 m) vẫn rõ
     // Ánh sáng môi trường (IBL) cho vật liệu PBR xuất từ Blender (Principled BSDF → glTF)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -295,21 +295,23 @@ export class SceneView {
    *   ≤ interiorBelow (100 m) → LOD4 nội thất   (cắt mở tầng đang xem: ô đỗ, phòng, tuyến đường)
    *   ≤ detailBelow   (180 m) → LOD3 kiến trúc  (vật liệu Blender, ban công, chi tiết mặt ngoài)
    *   ≤ shapeBelow    (300 m) → LOD2 có mái     (hình khối Blender, một màu)
-   *   cao hơn                 → LOD1 khối       (đùn footprint, mái phẳng)
+   *   ≤ blockBelow    (450 m) → LOD1 khối       (đùn footprint, mái phẳng)
+   *   cao hơn                 → LOD0 dấu chân   (footprint + khối đế, phẳng)
    * Có vùng đệm (hysteresis) quanh mỗi ngưỡng để không nhấp nháy khi camera đứng sát ngưỡng.
    * Chế độ 2D luôn là LOD4 (mặt bằng tầng).
    */
   #computeLod() {
     if (this.lodMode !== 'AUTO') return Number(this.lodMode);
     if (this.viewMode === '2D') return 4;
-    const { interiorBelow, detailBelow, shapeBelow, hysteresis } = CONFIG.lod;
+    const { interiorBelow, detailBelow, shapeBelow, blockBelow, hysteresis } = CONFIG.lod;
     const alt = this.cameraAltitude;
     const cur = this.currentLod;
     const pad = (edge, finerNow) => edge + (finerNow ? hysteresis : -hysteresis);
     if (alt <= pad(interiorBelow, cur === 4)) return 4;
     if (alt <= pad(detailBelow, cur >= 3)) return 3;
     if (alt <= pad(shapeBelow, cur >= 2)) return 2;
-    return 1;
+    if (alt <= pad(blockBelow, cur >= 1)) return 1;
+    return 0;
   }
 
   #applyLod(force = false) {
@@ -464,6 +466,14 @@ export class SceneView {
     }
     this.#updateFollow(dt);
     this.controls.update();
+    if (this.camera.isPerspectiveCamera) {
+      // near tỉ lệ theo khoảng cách: giữ độ chính xác depth khi nhìn xa (lớp sàn / mặt đất chỉ cách nhau 1–3 cm)
+      const near = THREE.MathUtils.clamp(this.#cameraDistance() * 0.02, 0.5, 20);
+      if (Math.abs(near - this.camera.near) > this.camera.near * 0.1) {
+        this.camera.near = near;
+        this.camera.updateProjectionMatrix();
+      }
+    }
     this.route.tick(t);
     this.markers.tick(t);
     this.user.tick(t, dt);
