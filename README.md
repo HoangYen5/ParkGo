@@ -15,7 +15,7 @@ Database/
 │   │   ├── 02_network_model.sql Mô hình mạng 3D (node/edge, chi phí, Dijkstra, topo)
 │   │   ├── 03_operations.sql   IoT (LOD3), xe, phiên gửi xe, nhật ký, khóa khu vực
 │   │   ├── 04_parking_logic.sql Nghiệp vụ 8 bước: cấp chỗ, giữ chỗ, cảm biến, xe ra, trả chỗ
-│   │   ├── 05_api.sql          Hàm/view nghiệp vụ (schema api) mà backend gọi: công khai / vận hành / quản trị
+│   │   ├── 05_api.sql          Lớp API cho PostgREST: nhóm công khai / vận hành / quản trị
 │   │   ├── 06_security.sql     Tài khoản nhân viên, đăng nhập JWT, GRANT theo vai trò
 │   │   └── 07_baocao.sql       View tiếng Việt (WGS84) cho pgAdmin/QGIS: baocao.tong_quan, lod*, chi_duong…
 │   ├── seed/
@@ -25,7 +25,6 @@ Database/
 │   ├── init/00_init.sh         khởi tạo trong Docker
 │   ├── install.ps1             cài vào PostgreSQL có sẵn trên Windows
 │   └── schema.sql              (bản cũ — đã được thay bằng db/sql/*)
-├── backend/                    REST API Node + Express: routes → controllers → services → CSDL
 ├── frontend/                   Web app (Vite + Three.js, JavaScript thuần, ES modules)
 ├── tools/
 │   ├── layout/building-layout.mjs  số hóa mặt bằng từ Floor_Pic (toạ độ pixel)
@@ -34,8 +33,7 @@ Database/
 │   └── blender/export_lod.py   xuất mô hình Blender thành GLB LOD0/1/2
 ├── Floor_Pic/                  ảnh mặt bằng render từ Blender (nguồn số hóa)
 ├── docs/ARCHITECTURE.md        kiến trúc, ERD, luồng nghiệp vụ
-├── render.yaml                 deploy Render (web + API), CSDL trên Neon
-└── docker-compose.yml          PostGIS + backend Express
+└── docker-compose.yml          PostGIS + PostgREST
 ```
 
 ## 2. Chạy nhanh
@@ -48,45 +46,40 @@ cd frontend; npm install; npm run dev
 
 Mở http://localhost:5173 — người dân dùng ngay **Bản đồ · Gửi xe · Chỉ đường · Xe của tôi · Tiện ích · Sơ tán** không cần đăng nhập; **Điều hành** và **Dữ liệu & TK** cần đăng nhập (mục *Quản lý*).
 
-### b) Chạy với PostGIS thật — kiến trúc 3 lớp
-
-```
-Trình bày  frontend/ (Vite + Three.js)  ──HTTP/JSON /api──►  Nghiệp vụ  backend/ (Node + Express)  ──SQL có tham số──►  Dữ liệu  PostgreSQL + PostGIS + pgRouting
-```
-
-**Trên Windows (PostgreSQL đã cài, CSDL đã nạp bằng `.\db\install.ps1`):**
+### b) Chạy với PostGIS thật (Docker)
 
 ```powershell
-cd backend; npm install
-copy .env.example .env      # điền JWT_SECRET = SELECT jwt_secret FROM auth.settings;
-npm start                   # cửa sổ 1: API http://localhost:3000/api
-cd ..\frontend; npm run dev # cửa sổ 2: web http://localhost:5173 (frontend/.env: VITE_API_URL=/api)
+docker compose up -d
 ```
 
-**Bằng Docker:** `docker compose up -d` (PostGIS + backend), rồi chạy frontend như trên.
+Tạo file `frontend/.env` (xem `.env.example`) với dòng `VITE_API_URL=/api`, rồi `npm run dev`. Vite proxy `/api` → PostgREST `http://localhost:3000`. Không có Docker: cài PostgreSQL + PostGIS rồi chạy `.\db\install.ps1` và khởi động PostgREST với `db-schemas=api`, `db-anon-role=web_anon`.
 
-- **Backend** (`backend/src/`): `routes/` bảng định tuyến REST theo nhóm quyền → `controllers/` kiểm tra input, mã HTTP → `services/` gọi hàm nghiệp vụ `api.*` trong CSDL bằng truy vấn có tham số (`$1, $2…`, chống SQL injection) → `db.js` mỗi request một transaction, `SET LOCAL ROLE` theo JWT (`web_anon` / `operator` / `gis_admin`) nên GRANT trong CSDL vẫn là lớp bảo vệ cuối.
-- **Tài liệu API (Swagger):** http://localhost:5173/swagger.html — sinh từ chính bảng định tuyến (`/api/openapi.json`).
-- **Kiểm thử API:** `cd backend; $env:TEST_DATABASE_URL='postgres://authenticator:...@localhost:5432/<CSDL thử>'; npm test` — luồng gửi xe → đỗ → lấy xe, kiểm tra input, SQL injection, phân quyền. **Ghi dữ liệu** → dùng bản sao CSDL, không chạy trên CSDL demo.
+**PostgREST trên Windows không Docker:** đặt `postgrest.exe` (bản windows-x86-64 trên GitHub releases) và `postgrest.conf` vào `tools/postgrest/` (cả hai bị `.gitignore` vì chứa bí mật), rồi chạy `.\tools\postgrest\start.ps1`. `jwt-secret` trong conf phải trùng `SELECT jwt_secret FROM auth.settings`.
+
+- **Tài liệu API (Swagger):** http://localhost:5173/swagger.html — PostgREST tự sinh từ schema `api`.
 - **Làm mới dữ liệu demo về giờ hiện tại:** `.\db\reset-demo.ps1` (xóa xe/phiên/nhật ký rồi seed lại).
 - **CSDL đã cài từ trước:** chạy các file trong `db/migrations/` (pgAdmin hoặc `psql -f`) để nhận bản sửa mới; bản cài mới từ `db/sql/*` đã có sẵn.
 - **Kịch bản quay demo:** [docs/KICH_BAN_DEMO.md](docs/KICH_BAN_DEMO.md).
 
-### b2) Deploy: Render (web + API) + Neon (CSDL)
+### b2) Deploy lên Render (một container: PostGIS + PostgREST + web)
 
-1. **CSDL trên Neon** (gói free, có PostGIS/pgRouting, dữ liệu lưu lâu dài, mở bằng pgAdmin). Lấy *Host* **không** có `-pooler`, user `neondb_owner`, mật khẩu, rồi nạp:
+Render Dashboard → **New → Blueprint** → chọn repo → **Apply** (đọc `render.yaml`, build `deploy/Dockerfile`, tự sinh mật khẩu & JWT secret). Gói free: server ngủ sau ~15 phút không truy cập, lần mở đầu khởi động lại 1–2 phút và **CSDL nạp lại dữ liệu demo từ đầu** — mở trang vài phút trước khi demo.
+
+### b3) CSDL trên Neon (dữ liệu lưu lâu dài, mở bằng pgAdmin)
+
+1. Tạo project ở [neon.tech](https://neon.tech) (gói free). Trong *Connection details* lấy **Host** (bản *không* có `-pooler` — PostgREST cần LISTEN), user `neondb_owner` và mật khẩu.
+2. Nạp schema + dữ liệu từ máy bạn (PowerShell):
    ```powershell
    $env:PGPASSWORD = '<mật khẩu neondb_owner>'; $env:PGSSLMODE = 'require'
    .\db\install.ps1 -DbHost <host Neon> -User neondb_owner -Database parkgo
    psql -h <host Neon> -U neondb_owner -d parkgo -c "ALTER ROLE authenticator PASSWORD '<mật khẩu mới>'"
    psql -h <host Neon> -U neondb_owner -d parkgo -tAc "SELECT jwt_secret FROM auth.settings"
    ```
-2. **Render** → **New → Blueprint** → chọn repo → **Apply** (đọc `render.yaml`: một web service Node build frontend rồi chạy `backend/src/server.js`, phục vụ cả web lẫn `/api`). Điền:
+3. Render → service `parkgo` → **Environment**:
    - `DATABASE_URL` = `postgres://authenticator:<mật khẩu mới>@<host Neon>/parkgo?sslmode=require`
-   - `JWT_SECRET` = chuỗi in ở bước 1
-3. **pgAdmin** → *Register Server*: host Neon, DB `parkgo`, user `neondb_owner`, SSL mode *Require*. Thao tác trên web deploy thấy ngay trong DB; tab **Logs** của Render hiện từng request `POST /api/tickets 201`.
-
-Gói free của Render ngủ sau ~15 phút không truy cập; lần mở đầu chờ ~1 phút (dữ liệu ở Neon nên không mất).
+   - `JWT_SECRET` = chuỗi vừa in ở bước 2
+   → **Save, rebuild and deploy**.
+4. pgAdmin → *Register Server* với host Neon, user `neondb_owner`, SSL mode *Require*. Thao tác trên web deploy sẽ thấy ngay trong DB này.
 
 ### c) Kiểm thử CSDL (không cần cài PostgreSQL)
 
@@ -134,7 +127,7 @@ Nhiều xe vào cùng lúc: Dashboard → **"3 xe vào cùng lúc"** (mỗi xe n
 | Quản trị hệ thống | Có | `gis_admin` | + Dữ liệu không gian (LOD, mạng, topology), tạo / khóa / đặt lại mật khẩu tài khoản nhân viên |
 
 - Phân quyền **thực thi trong PostgreSQL** (`db/sql/06_security.sql`): thu hồi mọi quyền mặc định, chỉ `GRANT` đúng view/hàm cho từng role; hàm công khai là `SECURITY DEFINER` nên người dân không chạm được bảng gốc. Giao diện chỉ ẩn/hiện menu và chặn trang (`domain/auth/roles.js`, route guard).
-- Đăng nhập: `api.login` kiểm mật khẩu bcrypt (pgcrypto), trả **JWT HS256** do CSDL ký; backend kiểm chữ ký (`backend/src/middleware/auth.js`), chặn sớm theo vai trò rồi `SET LOCAL ROLE` theo claim `role`. Bí mật JWT ở `auth.settings` phải trùng biến `JWT_SECRET` của backend (docker-compose tự đồng bộ). Phiên đăng nhập lưu `sessionStorage` (đóng tab là đăng xuất), hạn 8 giờ.
+- Đăng nhập: `api.login` kiểm mật khẩu bcrypt (pgcrypto), trả **JWT HS256** do CSDL ký; PostgREST đọc claim `role` để `SET ROLE`. Bí mật JWT ở `auth.settings` phải trùng `PGRST_JWT_SECRET` (docker-compose tự đồng bộ qua biến `JWT_SECRET`). Phiên đăng nhập lưu `sessionStorage` (đóng tab là đăng xuất), hạn 8 giờ.
 - Tài khoản demo (`30_seed_staff.sql`, **đổi khi triển khai**): `admin / Admin@2026` (quản trị), `vanhanh / VanHanh@2026`, `baove / BaoVe@2026` (vận hành). Vé demo: `51K-889.26` + `AN705K`.
 
 ## 6. Frontend — tổ chức module
@@ -148,7 +141,7 @@ frontend/src/
 │   ├── model/BuildingModel  chỉ mục không gian + đồ thị kề
 │   ├── routing/             costModel (đồng bộ SQL), dijkstra, instructions (turn-by-turn)
 │   └── parking/             trạng thái/loại ô, bảng giá
-├── services/                adapters (REST backend | local) + parking/routing service + simulator IoT
+├── services/                adapters (PostgREST | local) + parking/routing service + simulator IoT
 ├── gis/                     SceneView (Three.js), mapHost, PlanView2D (SVG)
 │   └── layers/              Building (LOD0/1), Floor (LOD1/2), SlotInstances, Route, Marker, Device (LOD3), Network
 ├── ui/                      component dùng chung (FloorSwitcher, MapControls, BottomSheet…) + charts SVG

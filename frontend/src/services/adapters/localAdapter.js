@@ -106,7 +106,7 @@ class LocalParkingEngine {
     this.logs = [];
     this.locks = [];
     this.seq = 1;
-    // Tài khoản demo — ở chế độ API, mật khẩu được kiểm bằng bcrypt trong CSDL (auth.staff_user)
+    // Tài khoản demo — ở chế độ PostgREST, mật khẩu được kiểm bằng bcrypt trong CSDL (auth.staff_user)
     this.staff = [
       { username: 'admin', password: 'Admin@2026', full_name: 'Quản trị hệ thống', role: 'ADMIN', active: true },
       { username: 'vanhanh', password: 'VanHanh@2026', full_name: 'Nhân viên vận hành ca 1', role: 'OPERATOR', active: true },

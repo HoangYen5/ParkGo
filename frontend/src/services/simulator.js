@@ -5,7 +5,7 @@ import { appStore } from '../state/appStore.js';
  *  - xe mới quẹt RFID ở cổng      → vehicle_entry  (FREE → RESERVED)
  *  - cảm biến phát hiện xe vào ô  → sensor_update(true)  (RESERVED → OCCUPIED)
  *  - xe rời bãi                   → vehicle_exit   (OCCUPIED → FREE)
- * Chỉ gọi qua parkingService nên chạy được cả ở chế độ local lẫn API.
+ * Chỉ gọi qua parkingService nên chạy được cả ở chế độ local lẫn PostgREST.
  * Dùng các hàm thiết bị/cổng → cần đăng nhập quyền vận hành (chỉ có trên Dashboard).
  */
 export function createSimulator(parking) {

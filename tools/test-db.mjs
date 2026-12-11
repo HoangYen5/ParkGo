@@ -32,7 +32,7 @@ for (const f of FILES) {
 }
 
 const one = async (sql) => (await db.query(sql)).rows[0];
-/** Chạy câu lệnh dưới một role CSDL (mô phỏng backend: SET LOCAL ROLE theo JWT) */
+/** Chạy câu lệnh dưới một role CSDL (mô phỏng PostgREST SET ROLE) */
 async function as(role, sql) {
   await db.exec(`SET ROLE ${role}`);
   try { return (await db.query(sql)).rows[0]; } finally { await db.exec('RESET ROLE'); }

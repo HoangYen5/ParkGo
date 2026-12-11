@@ -1,5 +1,5 @@
-# PostGIS + backend Express cho ParkGo 3D (không cần cài PostgreSQL/Node trên máy)
-#   docker compose up -d          → CSDL tại localhost:5432, REST API tại http://localhost:3000/api
+# PostGIS + PostgREST cho ParkGo 3D
+#   docker compose up -d          → CSDL tại localhost:5432, REST API tại http://localhost:3000
 #   frontend/.env: VITE_API_URL=/api  →  cd frontend && npm run dev
 #
 # Đổi JWT_SECRET / AUTHENTICATOR_PASSWORD khi triển khai thật (file .env cạnh compose).
@@ -30,20 +30,19 @@ services:
       retries: 20
 
   api:
-    image: node:22-alpine
+    image: postgrest/postgrest:v12.2.3
     depends_on:
       db:
         condition: service_healthy
-    working_dir: /app
-    command: sh -c "npm ci --omit=dev && node src/server.js"
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
     environment:
-      # Đăng nhập bằng role authenticator (NOINHERIT) rồi SET ROLE theo JWT:
+      # Kết nối bằng role authenticator (NOINHERIT) rồi SET ROLE theo JWT:
       #   không token → web_anon (người dân) · token nhân viên → operator / gis_admin
-      DATABASE_URL: postgres://authenticator:${AUTHENTICATOR_PASSWORD:-parkgo-authenticator}@db:5432/parkgo
-      JWT_SECRET: ${JWT_SECRET:-parkgo-demo-jwt-secret-change-me-0123456789}
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD:-parkgo-authenticator}@db:5432/parkgo
+      PGRST_DB_SCHEMAS: api
+      PGRST_DB_ANON_ROLE: web_anon
+      PGRST_DB_EXTRA_SEARCH_PATH: public
+      PGRST_JWT_SECRET: ${JWT_SECRET:-parkgo-demo-jwt-secret-change-me-0123456789}
+      PGRST_OPENAPI_SERVER_PROXY_URI: http://localhost:3000
     ports:
       - "3000:3000"
 
