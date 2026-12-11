@@ -154,6 +154,10 @@ REVOKE ALL ON ALL SEQUENCES IN SCHEMA net, iot, ops, indoor          FROM PUBLIC
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA indoor, net, iot, ops, auth, api FROM PUBLIC, web_anon, operator, gis_admin;
 REVOKE ALL ON SCHEMA indoor, net, iot, ops, auth FROM PUBLIC;
 GRANT USAGE ON SCHEMA api TO web_anon;            -- operator, gis_admin kế thừa
+-- PostgREST ép tham số RPC theo tên kiểu (net.travel_mode, ops.vehicle_type, indoor.slot_status…) dưới role
+-- của request → cần USAGE để tra tên. Không mở bảng: quyền bảng/hàm vẫn bị thu hồi ở trên.
+GRANT USAGE ON SCHEMA net, ops, indoor TO web_anon;
+GRANT USAGE ON SCHEMA auth TO gis_admin;           -- kiểu auth.staff_role của create_staff/update_staff
 
 -- CÔNG KHAI (không đăng nhập)
 GRANT SELECT ON api.slot_states, api.level_stats TO web_anon;
@@ -168,11 +172,13 @@ GRANT SELECT ON api.slot_occupancy, api.dashboard_kpi, api.sessions, api.vehicle
                 api.occupancy_hourly, api.zone_locks TO operator;
 GRANT EXECUTE ON FUNCTION
     api.me, api.vehicle_entry, api.vehicle_exit, api.vehicle_exit_by_plate, api.sensor_update,
-    api.confirm_parked, api.cancel_reservation, api.set_slot_status, api.lock_zone, api.release_zone
+    api.confirm_parked, api.cancel_reservation, api.set_slot_status, api.lock_zone, api.release_zone,
+    ops.calc_fee   -- view api.sessions gọi trực tiếp
 TO operator;
 
 -- QUẢN TRỊ (đăng nhập, role gis_admin)
 GRANT SELECT ON api.lod_features TO gis_admin;
 GRANT EXECUTE ON FUNCTION
-    api.topology_report, api.staff_users, api.create_staff, api.update_staff, api.reset_staff_password
+    api.topology_report, api.staff_users, api.create_staff, api.update_staff, api.reset_staff_password,
+    api.save_space_edits
 TO gis_admin;

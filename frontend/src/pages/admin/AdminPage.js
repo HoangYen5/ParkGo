@@ -32,7 +32,8 @@ export default function AdminPage() {
     level: appStore.get().activeLevel,
     lod: 2,
     selection: null,
-    hidden: new Set(),
+    hidden: new Set(),  // đang ẩn trên giao diện (kể cả đã xóa trong CSDL)
+    deleted: new Set(), // xóa chờ lưu
     edits: new Map(), // spaceId → { name }
     route: null,
     filter: '',
@@ -286,11 +287,28 @@ export default function AdminPage() {
   }
 
   async function saveChanges() {
-    if (!state.edits.size && !state.hidden.size) return toast('Không có thay đổi nào cần lưu');
-    const sql = buildSqlPatch(state.edits, state.hidden, model);
+    if (!state.edits.size && !state.deleted.size) return toast('Không có thay đổi nào cần lưu');
+    const summary = `${state.edits.size} sửa thuộc tính · ${state.deleted.size} xóa thực thể`;
+    if (appStore.get().dataMode === 'api') {
+      const ok = await openModal({
+        title: 'Lưu thay đổi',
+        body: h('p.muted', `${summary} sẽ được ghi vào CSDL PostGIS trong một giao dịch (lỗi một mục thì không mục nào được lưu).`),
+        actions: [{ label: 'Hủy', value: false }, { label: 'Lưu vào CSDL', value: true, variant: 'primary', icon: 'save' }],
+      });
+      if (!ok) return;
+      const edits = [...state.edits].map(([space_id, { name }]) => ({ space_id, name }));
+      await withToast(services.parking.saveSpaceEdits({ edits, deletions: [...state.deleted] }),
+        (r) => `Đã lưu vào CSDL: ${r.updated} sửa · ${r.deleted} xóa`);
+      state.edits.clear();
+      state.deleted.clear();
+      checkTopology();
+      return;
+    }
+    // Chế độ offline: không có CSDL → xuất bản vá SQL để áp dụng bằng psql
+    const sql = buildSqlPatch(state.edits, state.deleted, model);
     const ok = await openModal({
       title: 'Lưu thay đổi',
-      body: h('div', h('p.muted', `${state.edits.size} sửa thuộc tính · ${state.hidden.size} xóa thực thể. Bản vá SQL sẽ được tải xuống để áp dụng vào PostGIS (psql -f).`), h('pre.sql-preview', sql.slice(0, 900))),
+      body: h('div', h('p.muted', `${summary}. Bản vá SQL sẽ được tải xuống để áp dụng vào PostGIS (psql -f).`), h('pre.sql-preview', sql.slice(0, 900))),
       actions: [{ label: 'Hủy', value: false }, { label: 'Tải bản vá SQL', value: true, variant: 'primary', icon: 'download' }],
     });
     if (ok) downloadText(`patch_${Date.now()}.sql`, sql, 'application/sql');
@@ -299,11 +317,12 @@ export default function AdminPage() {
   async function removeFeature(id) {
     const ok = await openModal({
       title: `Xóa ${id}?`,
-      body: h('p.muted', 'Thực thể sẽ bị ẩn trong phiên biên tập và đưa vào bản vá SQL (DELETE … CASCADE) khi bấm "Lưu thay đổi".'),
+      body: h('p.muted', 'Thực thể sẽ bị ẩn trong phiên biên tập và chỉ bị xóa khỏi CSDL khi bấm "Lưu thay đổi".'),
       actions: [{ label: 'Hủy', value: false }, { label: 'Xóa', value: true, variant: 'danger', icon: 'delete' }],
     });
     if (!ok) return;
     state.hidden.add(id);
+    state.deleted.add(id);
     state.selection = null;
     drawPlan();
     drawTree();

@@ -114,5 +114,6 @@ export function createParkingService(ds) {
     createStaff: (args) => ds.createStaff(args),
     updateStaff: (args) => ds.updateStaff(args),
     resetStaffPassword: (args) => ds.resetStaffPassword(args),
+    saveSpaceEdits: (args) => ds.saveSpaceEdits(args), // chỉ có ở chế độ API
   };
 }

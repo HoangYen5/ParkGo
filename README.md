@@ -16,7 +16,8 @@ Database/
 │   │   ├── 03_operations.sql   IoT (LOD3), xe, phiên gửi xe, nhật ký, khóa khu vực
 │   │   ├── 04_parking_logic.sql Nghiệp vụ 8 bước: cấp chỗ, giữ chỗ, cảm biến, xe ra, trả chỗ
 │   │   ├── 05_api.sql          Lớp API cho PostgREST: nhóm công khai / vận hành / quản trị
-│   │   └── 06_security.sql     Tài khoản nhân viên, đăng nhập JWT, GRANT theo vai trò
+│   │   ├── 06_security.sql     Tài khoản nhân viên, đăng nhập JWT, GRANT theo vai trò
+│   │   └── 07_baocao.sql       View tiếng Việt (WGS84) cho pgAdmin/QGIS: baocao.tong_quan, lod*, chi_duong…
 │   ├── seed/
 │   │   ├── 10_seed_building.sql  (SINH TỰ ĐỘNG) hình học tòa nhà, ô đỗ, mạng, thiết bị
 │   │   ├── 20_seed_demo_ops.sql  xe cư dân / vãng lai & phiên gửi xe mẫu, lịch sử 24h
@@ -53,13 +54,40 @@ docker compose up -d
 
 Tạo file `frontend/.env` (xem `.env.example`) với dòng `VITE_API_URL=/api`, rồi `npm run dev`. Vite proxy `/api` → PostgREST `http://localhost:3000`. Không có Docker: cài PostgreSQL + PostGIS rồi chạy `.\db\install.ps1` và khởi động PostgREST với `db-schemas=api`, `db-anon-role=web_anon`.
 
+**PostgREST trên Windows không Docker:** đặt `postgrest.exe` (bản windows-x86-64 trên GitHub releases) và `postgrest.conf` vào `tools/postgrest/` (cả hai bị `.gitignore` vì chứa bí mật), rồi chạy `.\tools\postgrest\start.ps1`. `jwt-secret` trong conf phải trùng `SELECT jwt_secret FROM auth.settings`.
+
+- **Tài liệu API (Swagger):** http://localhost:5173/swagger.html — PostgREST tự sinh từ schema `api`.
+- **Làm mới dữ liệu demo về giờ hiện tại:** `.\db\reset-demo.ps1` (xóa xe/phiên/nhật ký rồi seed lại).
+- **CSDL đã cài từ trước:** chạy các file trong `db/migrations/` (pgAdmin hoặc `psql -f`) để nhận bản sửa mới; bản cài mới từ `db/sql/*` đã có sẵn.
+- **Kịch bản quay demo:** [docs/KICH_BAN_DEMO.md](docs/KICH_BAN_DEMO.md).
+
+### b2) Deploy lên Render (một container: PostGIS + PostgREST + web)
+
+Render Dashboard → **New → Blueprint** → chọn repo → **Apply** (đọc `render.yaml`, build `deploy/Dockerfile`, tự sinh mật khẩu & JWT secret). Gói free: server ngủ sau ~15 phút không truy cập, lần mở đầu khởi động lại 1–2 phút và **CSDL nạp lại dữ liệu demo từ đầu** — mở trang vài phút trước khi demo.
+
+### b3) CSDL trên Neon (dữ liệu lưu lâu dài, mở bằng pgAdmin)
+
+1. Tạo project ở [neon.tech](https://neon.tech) (gói free). Trong *Connection details* lấy **Host** (bản *không* có `-pooler` — PostgREST cần LISTEN), user `neondb_owner` và mật khẩu.
+2. Nạp schema + dữ liệu từ máy bạn (PowerShell):
+   ```powershell
+   $env:PGPASSWORD = '<mật khẩu neondb_owner>'; $env:PGSSLMODE = 'require'
+   .\db\install.ps1 -DbHost <host Neon> -User neondb_owner -Database parkgo
+   psql -h <host Neon> -U neondb_owner -d parkgo -c "ALTER ROLE authenticator PASSWORD '<mật khẩu mới>'"
+   psql -h <host Neon> -U neondb_owner -d parkgo -tAc "SELECT jwt_secret FROM auth.settings"
+   ```
+3. Render → service `parkgo` → **Environment**:
+   - `DATABASE_URL` = `postgres://authenticator:<mật khẩu mới>@<host Neon>/parkgo?sslmode=require`
+   - `JWT_SECRET` = chuỗi vừa in ở bước 2
+   → **Save, rebuild and deploy**.
+4. pgAdmin → *Register Server* với host Neon, user `neondb_owner`, SSL mode *Require*. Thao tác trên web deploy sẽ thấy ngay trong DB này.
+
 ### c) Kiểm thử CSDL (không cần cài PostgreSQL)
 
 ```powershell
 cd tools; npm install; npm run test:db
 ```
 
-19 kịch bản, gồm nghiệp vụ (topo mạng, ưu tiên ô EV, 3 xe vào không trùng ô, cảm biến, tính phí, chỉ đường, sơ tán, khóa khu vực) và **phân quyền** (khách vãng lai gửi xe chỉ bằng biển số, cư dân bắt buộc họ tên/SĐT/căn hộ, mã vé, người dân không đọc được nhật ký/bảng gốc, JWT hợp lệ, vận hành không quản lý được tài khoản, tài khoản bị khóa không đăng nhập được).
+23 kịch bản, gồm nghiệp vụ (topo mạng, ưu tiên ô EV, 3 xe vào không trùng ô, cảm biến, tính phí, chỉ đường, sơ tán, khóa khu vực) và **phân quyền** (khách vãng lai gửi xe chỉ bằng biển số, cư dân bắt buộc họ tên/SĐT/căn hộ, mã vé, người dân không đọc được nhật ký/bảng gốc, JWT hợp lệ, vận hành không quản lý được tài khoản, tài khoản bị khóa không đăng nhập được).
 
 ### d) Sửa mặt bằng → sinh lại dữ liệu
 

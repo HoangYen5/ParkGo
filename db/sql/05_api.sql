@@ -345,3 +345,38 @@ END $$;
 -- =====================================================================
 CREATE OR REPLACE FUNCTION api.topology_report()
 RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$ SELECT net.topology_report() $$;
+
+-- Lưu chỉnh sửa từ màn hình "Quản lý dữ liệu tòa nhà": đổi tên không gian + xóa thực thể, một giao dịch.
+--   edits     : [{"space_id": "...", "name": "..."}]
+--   deletions : mã không gian / ô đỗ cần xóa (ô đỗ xóa trước, rồi không gian của nó)
+CREATE OR REPLACE FUNCTION api.save_space_edits(edits json DEFAULT '[]', deletions text[] DEFAULT '{}')
+RETURNS json LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    e json;
+    d text;
+    n_upd integer := 0;
+    n_del integer := 0;
+BEGIN
+    FOR e IN SELECT * FROM json_array_elements(COALESCE(edits, '[]')) LOOP
+        IF nullif(trim(e->>'name'), '') IS NULL THEN
+            RAISE EXCEPTION 'Tên không gian % không được để trống', e->>'space_id' USING ERRCODE = '22023';
+        END IF;
+        UPDATE indoor.space SET name = trim(e->>'name') WHERE space_id = e->>'space_id';
+        IF NOT FOUND THEN RAISE EXCEPTION 'Không có không gian %', e->>'space_id' USING ERRCODE = 'P0002'; END IF;
+        n_upd := n_upd + 1;
+    END LOOP;
+
+    FOREACH d IN ARRAY COALESCE(deletions, '{}') LOOP
+        BEGIN
+            DELETE FROM indoor.parking_slot WHERE slot_id = d;
+            DELETE FROM indoor.space WHERE space_id = d;
+            IF NOT FOUND THEN RAISE EXCEPTION 'Không có thực thể %', d USING ERRCODE = 'P0002'; END IF;
+        EXCEPTION WHEN foreign_key_violation THEN
+            RAISE EXCEPTION 'Không xóa được %: đã có lịch sử gửi xe. Hãy khóa ô (BLOCKED) thay vì xóa.', d USING ERRCODE = '23503';
+        END;
+        n_del := n_del + 1;
+    END LOOP;
+
+    IF n_del > 0 THEN PERFORM net.refresh_slot_travel_cost(); END IF;
+    RETURN json_build_object('updated', n_upd, 'deleted', n_del);
+END $$;

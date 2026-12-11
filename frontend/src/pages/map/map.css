@@ -53,12 +53,21 @@
     overflow: hidden;
   }
 
+  /* Dừng trên phần ló của bottom sheet (~26% khi thu gọn); nằm dưới sheet khi kéo lên */
   .map-side {
     top: 76px;
+    bottom: calc(27% + 12px);
+    z-index: 9;
   }
 
   .map-side .floor-switcher {
-    max-height: 34vh;
+    max-height: none;
+    min-height: 96px;
+    flex: 0 1 auto;
+  }
+
+  .map-side .map-controls {
+    flex-shrink: 0;
   }
 }
 

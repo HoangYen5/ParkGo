@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 const DB = resolve(dirname(fileURLToPath(import.meta.url)), '../db');
 const FILES = [
   'sql/00_extensions.sql', 'sql/01_indoor_model.sql', 'sql/02_network_model.sql',
-  'sql/03_operations.sql', 'sql/04_parking_logic.sql', 'sql/05_api.sql', 'sql/06_security.sql',
+  'sql/03_operations.sql', 'sql/04_parking_logic.sql', 'sql/05_api.sql', 'sql/06_security.sql', 'sql/07_baocao.sql',
   'seed/10_seed_building.sql', 'seed/20_seed_demo_ops.sql', 'seed/30_seed_staff.sql',
 ];
 
@@ -190,6 +190,43 @@ await test('Khóa khu vực: ô trống → BLOCKED, mở khóa → FREE', async
 await test('api.building_model() trả đủ các lớp dữ liệu', async () => {
   const { m } = await one('SELECT api.building_model() m');
   for (const k of ['building', 'levels', 'spaces', 'slots', 'nodes', 'edges', 'devices', 'lod']) assert.ok(m[k], k);
+});
+
+// PostgREST ép tham số RPC theo tên kiểu (vd 'WALKING'::net.travel_mode) dưới role của request
+await test('[PostgREST] Role của request tra được kiểu tham số RPC', async () => {
+  await as('web_anon', "SELECT 'WALKING'::net.travel_mode, 'CAR'::ops.vehicle_type, 'VISITOR'::ops.owner_kind, 'FREE'::indoor.slot_status");
+  await as('gis_admin', "SELECT 'OPERATOR'::auth.staff_role");
+  await assert.rejects(as('web_anon', "SELECT 'OPERATOR'::auth.staff_role"), /permission denied/);
+});
+
+await test('[Vận hành] Đọc đủ cột nhật ký, kể cả phí tạm tính (calc_fee)', async () => {
+  const { n } = await as('operator', 'SELECT count(fee_vnd)::int n FROM api.sessions');
+  assert.ok(n > 0);
+});
+
+await test('[Quản trị] Lưu sửa/xóa không gian vào CSDL; chặn xóa ô có lịch sử; người khác không gọi được', async () => {
+  const { id } = await one('SELECT slot_id id FROM indoor.parking_slot ps WHERE NOT EXISTS (SELECT 1 FROM ops.parking_session s WHERE s.slot_id = ps.slot_id) LIMIT 1');
+  const { used } = await one('SELECT slot_id used FROM ops.parking_session WHERE slot_id IS NOT NULL LIMIT 1');
+  const { r } = await as('gis_admin', `SELECT api.save_space_edits('[{"space_id":"L07-U05","name":"Phòng 705A"}]', ARRAY['${id}']) r`);
+  assert.deepEqual(r, { updated: 1, deleted: 1 });
+  assert.equal((await one("SELECT name FROM indoor.space WHERE space_id = 'L07-U05'")).name, 'Phòng 705A');
+  assert.equal((await one(`SELECT count(*)::int n FROM indoor.space WHERE space_id = '${id}'`)).n, 0);
+  // Một mục lỗi → cả lần lưu bị hủy (đổi tên đi kèm không được ghi)
+  await assert.rejects(as('gis_admin', `SELECT api.save_space_edits('[{"space_id":"L07-U05","name":"X"}]', ARRAY['${used}'])`), /lịch sử gửi xe/);
+  assert.equal((await one("SELECT name FROM indoor.space WHERE space_id = 'L07-U05'")).name, 'Phòng 705A');
+  await assert.rejects(as('operator', "SELECT api.save_space_edits('[]', '{}')"), /permission denied/);
+  await assert.rejects(as('web_anon', "SELECT api.save_space_edits('[]', '{}')"), /permission denied/);
+});
+
+await test('[Báo cáo] View baocao trả số liệu, hình học WGS84 nằm quanh điểm neo; web không đọc được', async () => {
+  const { t } = await one('SELECT row_to_json(x) t FROM baocao.tong_quan x');
+  assert.equal(t.tong_o_do, (await one('SELECT count(*)::int n FROM indoor.parking_slot')).n);
+  const { srid, lon, lat } = await one('SELECT ST_SRID(hinh_hoc) srid, ST_X(ST_Centroid(hinh_hoc)) lon, ST_Y(ST_Centroid(hinh_hoc)) lat FROM baocao.lod2_o_do LIMIT 1');
+  assert.equal(srid, 4326);
+  assert.ok(Math.abs(lon - 106.7656) < 0.01 && Math.abs(lat - 10.8935) < 0.01, `${lon},${lat}`);
+  const { n } = await one("SELECT count(*)::int n FROM baocao.chi_duong('B2-C-014','L07-ROOM-5','WALKING')");
+  assert.ok(n > 2);
+  await assert.rejects(as('web_anon', 'SELECT * FROM baocao.tong_quan'), /permission denied/);
 });
 
 console.log(`\n${passed} kiểm thử đạt${process.exitCode ? ' — CÓ LỖI' : ''}`);
