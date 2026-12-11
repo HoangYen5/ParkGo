@@ -7,6 +7,7 @@ import { bakeByMaterial } from '../three/bake.js';
 /**
  * Lớp tòa nhà theo các mức LOD của CityGML:
  *
+ *   LOD0 – Dấu chân   : footprint tháp + khối đế (CSDL) vẽ phẳng trên mặt đất.
  *   LOD1 – Khối       : đùn footprint thật của tháp (CSDL) theo chiều cao, mái phẳng.
  *   LOD2 – Có mái     : vỏ từng tầng xuất từ Blender (building_lod2.glb) tô một màu
  *                       như sa bàn — hình khối thật, mái, sân, lối xuống hầm.
@@ -69,13 +70,14 @@ export class BuildingLayer {
     this.clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
 
     this.#buildGround();
+    this.lod0 = this.#buildFootprint();
     this.lod1 = this.#buildBlock();
     this.lod2 = new THREE.Group();
     this.lod2.name = 'lod2-shape';
     this.lod3 = new THREE.Group();
     this.lod3.name = 'lod3-detail';
     this.#buildSlabs();
-    this.group.add(this.lod1, this.lod2, this.lod3);
+    this.group.add(this.lod0, this.lod1, this.lod2, this.lod3);
     this.#loadShape();
   }
 
@@ -110,6 +112,24 @@ export class BuildingLayer {
     ground.receiveShadow = true;
     this.ground = ground;
     this.group.add(ground);
+  }
+
+  /** LOD0 — dấu chân (CityGML): footprint tháp (tô đặc) + khối đế (phạm vi khu đất), phẳng trên mặt đất */
+  #buildFootprint() {
+    const g = new THREE.Group();
+    g.name = 'lod0-footprint';
+    const { footprint, podium } = this.model.building;
+    const flat = (poly, y, color) => {
+      const geo = new THREE.ShapeGeometry(this.proj.toShape(poly));
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, y, 0);
+      const pts = poly.map(([x, n]) => this.proj.toVec3(x, n, y + 0.02));
+      g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 1 })),
+        new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x4a463f })));
+    };
+    if (podium) flat(podium, 0.05, 0xe4ddcf);
+    flat(footprint, 0.15, 0xb9ae9a);
+    return g;
   }
 
   /** LOD1 — khối (CityGML): đùn footprint thật của tháp tới đỉnh mái, mái phẳng, viền cạnh */
@@ -210,7 +230,7 @@ export class BuildingLayer {
 
   /* ------------------------------ cập nhật hiển thị -------------------------- */
   /**
-   * @param {number} lod           1 | 2 | 3 | 4
+   * @param {number} lod           0 | 1 | 2 | 3 | 4
    * @param {object} activeLevel   tầng đang xem
    * @param {Set<string>} ghosts   tầng mà tuyến đường đi qua
    * @param {boolean} cutaway      cắt mở tầng đang xem (LOD4)
@@ -219,7 +239,8 @@ export class BuildingLayer {
     this.lod = lod;
     this.activeLevel = activeLevel;
     const shell = this.status.lod2 === 'ready';
-    this.lod1.visible = lod === 1 || !shell; // thiếu GLB: khối LOD1 làm vỏ cho mọi mức
+    this.lod0.visible = lod === 0;
+    this.lod1.visible = lod === 1 || (!shell && lod >= 1); // thiếu GLB: khối LOD1 làm vỏ cho LOD2–4
     this.lod2.visible = shell && lod === 2;
     this.lod3.visible = shell && lod >= 3;
     if (lod >= 3) this.#loadDetail();

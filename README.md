@@ -145,7 +145,7 @@ frontend/src/
 ├── services/                adapters (PostgREST | local) + parking/routing service + simulator IoT
 │   └── positioning/         định vị trong nhà: PDR (bước chân + la bàn), bám tuyến, GPS, mô phỏng, giọng nói
 ├── gis/                     SceneView (Three.js), mapHost, PlanView2D (SVG)
-│   └── layers/              Building (LOD1–4), Floor (trong nhà), SlotInstances, Route, Marker, Device, User, Network
+│   └── layers/              Building (LOD0–4), Floor (trong nhà), SlotInstances, Route, Marker, Device, User, Network
 ├── ui/                      component dùng chung (FloorSwitcher, MapControls, BottomSheet…) + charts SVG
 ├── pages/<màn hình>/        mỗi màn hình Stitch = 1 thư mục (JS + CSS riêng); login/ cho bộ phận quản lý
 └── styles/                  design tokens (#FFC107, Be Vietnam Pro), layout, components
@@ -153,7 +153,7 @@ frontend/src/
 
 Frontend chỉ phụ thuộc hợp đồng dữ liệu của schema `api`; adapter cục bộ tái hiện đúng các hàm `ops.*` để demo offline.
 
-## 7. Mô hình Blender và 4 mức LOD hiển thị (CityGML)
+## 7. Mô hình Blender và 5 mức LOD hiển thị (CityGML)
 
 ```powershell
 blender -b ..\bcons-green-topaz-detailed.blend --python tools\blender\export_web.py -- --out frontend\public\models
@@ -178,10 +178,11 @@ Nhãn ở đầu bản đồ hiện LOD đang dùng kèm độ cao camera; ngư�
 | LOD4 · Nội thất | 0–100 m | cắt mở tầng đang xem: ô đỗ, phòng, tuyến đường, thiết bị IoT (từ CSDL) |
 | LOD3 · Kiến trúc | 100–180 m | vật liệu Blender + ban công, chi tiết mặt ngoài, thiết bị mái — nhìn từ ngoài, không cắt |
 | LOD2 · Có mái | 180–300 m | hình khối thật từ Blender (mái, sân, lối xuống hầm), một màu kiểu sa bàn |
-| LOD1 · Khối | trên 300 m | đùn `building.footprint` tới đỉnh mái, mái phẳng (dựng từ CSDL) |
+| LOD1 · Khối | 300–450 m | đùn `building.footprint` tới đỉnh mái, mái phẳng (dựng từ CSDL) |
+| LOD0 · Dấu chân | trên 450 m | `building.footprint` + khối đế vẽ phẳng trên mặt đất (dựng từ CSDL) |
 
 Các mức theo CityGML (slide Chương 5). Thiếu GLB thì LOD2–4 dùng khối LOD1 làm vỏ.
-Đổi ngưỡng ở `frontend/src/config.js` → `lod: { interiorBelow, detailBelow, shapeBelow, hysteresis }`.
+Đổi ngưỡng ở `frontend/src/config.js` → `lod: { interiorBelow, detailBelow, shapeBelow, blockBelow, hysteresis }`.
 
 ## 8. Dẫn đường trực tiếp (kiểu GPS)
 
