@@ -32,7 +32,8 @@ $$;
 
 -- Tính phí -----------------------------------------------------------------
 CREATE OR REPLACE FUNCTION ops.calc_fee(p_vehicle_type ops.vehicle_type, p_from timestamptz, p_to timestamptz)
-RETURNS integer LANGUAGE sql STABLE AS $$
+-- SECURITY DEFINER: view api.sessions gọi hàm này với role operator (không có quyền đọc ops.tariff)
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     SELECT CASE
         WHEN mins <= t.free_minutes THEN 0
         ELSE t.first_block_vnd + (ceil(mins / t.block_minutes)::integer - 1) * t.next_block_vnd

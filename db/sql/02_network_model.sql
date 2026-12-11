@@ -188,7 +188,7 @@ CREATE OR REPLACE FUNCTION net.shortest_path(p_source bigint, p_targets bigint[]
 RETURNS TABLE (seq integer, node_id bigint, edge_id bigint, cost double precision, agg_cost double precision)
 LANGUAGE plpgsql AS $$
 BEGIN
-    IF to_regproc('pgr_dijkstra') IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgrouting') THEN  -- to_regproc() trả NULL với hàm overload như pgr_dijkstra
         RETURN QUERY EXECUTE $q$
             WITH paths AS (
                 SELECT * FROM pgr_dijkstra(
@@ -211,7 +211,7 @@ CREATE OR REPLACE FUNCTION net.travel_costs_from(p_source bigint, p_mode net.tra
 RETURNS TABLE (node_id bigint, agg_cost double precision)
 LANGUAGE plpgsql AS $$
 BEGIN
-    IF to_regproc('pgr_dijkstraCost') IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgrouting') THEN
         RETURN QUERY EXECUTE $q$
             SELECT end_vid, agg_cost FROM pgr_dijkstraCost(
                 format('SELECT id, source, target, cost, cost AS reverse_cost FROM net.edge_cost_by_mode WHERE mode = %L', $2),
@@ -278,6 +278,6 @@ BEGIN
         'isolated_nodes',   (SELECT count(*) FROM net.node n WHERE NOT EXISTS (
                                 SELECT 1 FROM net.edge e WHERE e.source = n.node_id OR e.target = n.node_id)),
         'slots_without_node', (SELECT count(*) FROM indoor.parking_slot WHERE node_id IS NULL),
-        'engine',           CASE WHEN to_regproc('pgr_dijkstra') IS NOT NULL THEN 'pgRouting' ELSE 'PL/pgSQL Dijkstra' END
+        'engine',           CASE WHEN EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgrouting') THEN 'pgRouting' ELSE 'PL/pgSQL Dijkstra' END
     );
 END $$;
