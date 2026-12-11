@@ -1,0 +1,41 @@
+flowchart TB
+  subgraph L_iot["Thiết bị IoT"]
+    direction TB
+    n1((" "))
+    n2("Cảm biến đo khoảng cách, phát hiện có xe / trống")
+    n3("Gửi sensor_update(device_id, occupied, distance_cm)")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("iot.ingest_sensor: cập nhật last_seen, ONLINE; ghi sensor_event")
+    n5{"Thiết bị tồn tại?"}
+    n6("RAISE P0002 — từ chối")
+    n7(((" ")))
+    n8{"occupied = true?"}
+    n9("slot_vacated: OCCUPIED → FREE, ghi left_slot_at")
+    n10("confirm_parked: RESERVED → OCCUPIED (phiên PARKED) hoặc FREE → OCCUPIED (đỗ ngoài kế hoạch)")
+    n11("Trigger ghi slot_status_log, pg_notify (UC43)")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n12("Lần làm mới kế tiếp tô màu ô mới")
+    n13(((" ")))
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 -->|"Không"| n6
+  n6 --> n7
+  n5 -->|"Có"| n8
+  n8 -->|"Không"| n9
+  n8 -->|"Có"| n10
+  n10 --> n11
+  n11 --> n12
+  n12 --> n13
+  n9 --> n11
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n7,n13 startEnd
+  style L_iot fill:#e1d5e7,stroke:#9673a6
+  style L_sys fill:#fff2cc,stroke:#d6b656
+  style L_fe fill:#eef4fc,stroke:#6c8ebf

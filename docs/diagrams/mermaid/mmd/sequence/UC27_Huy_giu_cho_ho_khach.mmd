@@ -1,0 +1,16 @@
+sequenceDiagram
+  autonumber
+  actor staff as Nhân viên vận hành
+  participant fe as Giao diện web (DashboardPage)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  staff->>fe: bấm Hủy giữ chỗ ở phiên, xác nhận
+  fe->>pg: POST /rpc/cancel_reservation {session_id} + Bearer
+  pg->>ops: ops.cancel_reservation()
+  ops->>db: UPDATE parking_session SET CANCELLED WHERE status = 'RESERVED'
+  opt phiên còn RESERVED
+    ops->>db: ô → FREE (trigger log + pg_notify)
+  end
+  pg-->>fe: 200
+  fe-->>staff: danh sách cập nhật

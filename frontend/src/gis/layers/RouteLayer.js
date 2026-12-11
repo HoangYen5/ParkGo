@@ -25,10 +25,14 @@ export class RouteLayer {
   }
 
   clear() {
+    this.doneKey = null;
+    this.doneMesh = null;
     disposeObject(this.group);
     this.group.clear();
     this.flows = [];
     this.stepMesh = null;
+    this.doneMesh = null;
+    this.legPts = [];
     this.journey = null;
   }
 
@@ -37,9 +41,11 @@ export class RouteLayer {
     this.clear();
     this.journey = journey;
     if (!journey) return;
+    this.legPts = [];
     journey.legs.forEach((leg) => {
       const style = LEG_STYLE[leg.mode] ?? LEG_STYLE.WALKING;
       const pts = leg.plan.points.map((p) => this.proj.toVec3(p.x, p.y, p.z + LIFT));
+      this.legPts.push({ pts, radius: style.radius });
       if (pts.length < 2) return;
       const curve = polylineCurve(pts);
       const tube = new THREE.Mesh(
@@ -93,6 +99,31 @@ export class RouteLayer {
     this.group.add(this.stepMesh);
   }
 
+  /**
+   * Phần tuyến đã đi (chặng < legIndex, và chặng hiện tại tới quãng s mét) tô xám, đè lên tuyến màu.
+   * Dựng lại hình khi tiến thêm ≥ 0,6 m để không tốn tài nguyên mỗi khung hình.
+   */
+  setProgress(legIndex, s) {
+    if (!this.journey) return;
+    const key = legIndex * 1e5 + s;
+    if (this.doneKey != null && Math.abs(key - this.doneKey) < 0.6) return;
+    this.doneKey = key;
+    if (this.doneMesh) { disposeObject(this.doneMesh); this.group.remove(this.doneMesh); this.doneMesh = null; }
+    const done = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: 0x9e9a91, depthTest: false });
+    this.legPts.forEach(({ pts, radius }, li) => {
+      if (li > legIndex) return;
+      const part = li < legIndex ? pts : cutPolyline(pts, s);
+      const curve = polylineCurve(part);
+      if (!curve.curves.length) return; // chưa đi được đoạn nào đáng kể
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, part.length * 6), radius * 1.12, 8, false), mat);
+      mesh.renderOrder = 10.5;
+      done.add(mesh);
+    });
+    this.doneMesh = done;
+    this.group.add(done);
+  }
+
   tick(t) {
     const m = new THREE.Matrix4();
     for (const f of this.flows) {
@@ -109,6 +140,22 @@ export class RouteLayer {
   bounds() {
     return new THREE.Box3().setFromObject(this.group);
   }
+}
+
+/** Cắt polyline (Vector3) lấy phần đầu dài `len` mét (độ dài 3D) */
+function cutPolyline(points, len) {
+  const out = [points[0]];
+  let acc = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const d = points[i - 1].distanceTo(points[i]);
+    if (acc + d >= len) {
+      if (d > 1e-6) out.push(points[i - 1].clone().lerp(points[i], (len - acc) / d));
+      return out;
+    }
+    acc += d;
+    out.push(points[i]);
+  }
+  return out;
 }
 
 function polylineCurve(points) {

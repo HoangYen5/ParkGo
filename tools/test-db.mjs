@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 const DB = resolve(dirname(fileURLToPath(import.meta.url)), '../db');
 const FILES = [
   'sql/00_extensions.sql', 'sql/01_indoor_model.sql', 'sql/02_network_model.sql',
-  'sql/03_operations.sql', 'sql/04_parking_logic.sql', 'sql/05_api.sql', 'sql/06_security.sql', 'sql/07_baocao.sql',
+  'sql/03_operations.sql', 'sql/04_parking_logic.sql', 'sql/05_api.sql', 'sql/06_security.sql', 'sql/07_reporting.sql',
   'seed/10_seed_building.sql', 'seed/20_seed_demo_ops.sql', 'seed/30_seed_staff.sql',
 ];
 
@@ -185,6 +185,17 @@ await test('Khóa khu vực: ô trống → BLOCKED, mở khóa → FREE', async
   await db.query(`SELECT api.release_zone(${r.lock_id})`);
   const { m } = await one("SELECT count(*)::int m FROM indoor.parking_slot WHERE status = 'BLOCKED'");
   assert.equal(m, 0);
+});
+
+await test('[Báo cáo] View tiếng Việt + toạ độ WGS84 đúng vị trí tòa nhà', async () => {
+  const t = await one('SELECT * FROM baocao.tong_quan');
+  assert.equal(Number(t.tong_o_do), 424);
+  const { lon, lat, srid } = await one('SELECT ST_X(ST_Centroid(hinh_hoc)) lon, ST_Y(ST_Centroid(hinh_hoc)) lat, ST_SRID(hinh_hoc) srid FROM baocao.lod0_toa_nha');
+  assert.equal(srid, 4326);
+  assert.ok(Math.abs(lon - 106.766) < 0.002 && Math.abs(lat - 10.894) < 0.002, `${lon},${lat}`);
+  const { n } = await as('operator', "SELECT count(*)::int n FROM baocao.chi_duong('B2-C-014','L07-ROOM-5','WALKING')");
+  assert.ok(n > 5);
+  await assert.rejects(as('web_anon', 'SELECT * FROM baocao.xe_dang_gui'), /permission denied/);
 });
 
 await test('api.building_model() trả đủ các lớp dữ liệu', async () => {

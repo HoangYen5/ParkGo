@@ -62,6 +62,18 @@ export class BuildingModel {
 
   levelName(id) { return this.levelById.get(id)?.name ?? id; }
 
+  /** Node mạng gần một điểm nhất trên một tầng (dùng khi tìm lại đường) — bỏ node ô đỗ / phòng */
+  nearestNode(levelId, x, y, exclude = ['SLOT', 'ROOM']) {
+    let best = null;
+    let bestD = Infinity;
+    for (const n of this.nodesByLevel.get(levelId) ?? []) {
+      if (exclude.includes(n.type)) continue;
+      const d = Math.hypot(n.x - x, n.y - y);
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    return best;
+  }
+
   /** Tìm kiếm nhanh theo tên/mã (thanh tìm kiếm bản đồ) */
   search(query, limit = 8) {
     const q = query.trim().toLowerCase();

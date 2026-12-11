@@ -261,3 +261,140 @@
   width: var(--touch);
   padding: 0;
 }
+
+/* ===================== Dẫn đường trực tiếp (kiểu GPS) ===================== */
+.start-card {
+  display: grid;
+  gap: 10px;
+  border-color: var(--c-primary);
+  background: var(--c-primary-50);
+}
+
+.start-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.start-card__head > div {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.source-chips {
+  flex-wrap: wrap;
+}
+
+.live-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: #0f6b3a; /* xanh "đang dẫn đường" */
+  color: #fff;
+  box-shadow: var(--shadow-3);
+}
+
+.live-banner[data-kind='off'] { background: var(--c-danger); }
+.live-banner[data-kind='transfer'] { background: #1565c0; }
+.live-banner[data-kind='arrived'],
+.live-banner[data-kind='legdone'] { background: var(--c-secondary); }
+
+.live-icon .ms {
+  font-size: 52px;
+  line-height: 1;
+}
+
+.live-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.live-dist {
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.live-text {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  opacity: 0.95;
+}
+
+.live-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: start;
+  justify-self: start;
+  background: #0a4f2a;
+  color: #e7f5ec;
+  border-radius: 0 0 var(--radius) var(--radius);
+  margin-top: -10px;
+  padding: 12px 14px 8px;
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-2);
+}
+
+.live-next[hidden] { display: none; }
+
+.live-next .ms { font-size: 20px; }
+
+.live-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-3);
+}
+
+.live-card > div {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.live-card > .ms { font-size: 30px; }
+.live-card--danger { border-color: var(--c-danger); background: var(--c-danger-50); }
+.live-card--danger > .ms { color: var(--c-danger); }
+.live-card--info { border-color: var(--c-info); background: #e3f2fd; }
+.live-card--info > .ms { color: var(--c-info); }
+.live-card--ok { border-color: var(--c-tertiary); background: var(--c-tertiary-50); }
+.live-card--ok > .ms { color: var(--c-tertiary); }
+
+.live-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-eta {
+  flex: 1;
+  font-size: var(--fs-md);
+}
+
+.live-eta b {
+  font-size: var(--fs-lg);
+  color: var(--c-tertiary);
+}
+
+.live-bar__btns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.live-bar__btns [hidden] { display: none; }
+
+.live-progress > span { background: var(--c-tertiary); }
+
+.page--nav.is-live .nav-panel {
+  max-height: 42%;
+}
+
+@media (min-width: 901px) {
+  .page--nav.is-live .nav-panel { max-height: calc(100% - 28px); }
+}

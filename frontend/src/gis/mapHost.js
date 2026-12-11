@@ -10,6 +10,7 @@ let view = null;
 
 export function initMapHost(model) {
   view = new SceneView(model);
+  if (import.meta.env.DEV) window.__parkgoMap = view; // gỡ lỗi trong console (chỉ bản dev)
   const s = appStore;
   s.subscribe((st) => st.slotVersion, () => view.applySlotStates(s.get().slotStates), { immediate: true });
   s.subscribe((st) => st.activeLevel, (lvl) => { if (lvl !== view.activeLevelId) view.setActiveLevel(lvl); });

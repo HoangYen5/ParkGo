@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor staff as Nhân viên vận hành
+  participant fe as Giao diện web (DashboardPage)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant db as Bảng CSDL PostGIS
+  staff->>fe: mở /dashboard
+  fe->>fe: router guard: kiểm tra token + vai trò
+  loop mỗi 3 giây
+    fe->>pg: GET /dashboard_kpi, /slot_occupancy, /sessions + Bearer
+    pg->>pg: kiểm JWT → SET ROLE operator
+    pg->>api: đọc view api.dashboard_kpi, slot_occupancy, sessions
+    api->>db: parking_slot, parking_session, vehicle
+    db-->>api: số liệu
+    api-->>pg: bản ghi
+    pg-->>fe: 200 JSON
+    fe->>fe: vẽ KPI, bản đồ trạng thái, bảng phiên
+  end
+  fe-->>staff: bảng điều hành cập nhật

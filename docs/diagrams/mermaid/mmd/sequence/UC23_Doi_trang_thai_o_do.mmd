@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  actor staff as Nhân viên vận hành
+  participant fe as Giao diện web (DashboardPage)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  staff->>fe: chọn ô B1-D-010, trạng thái BLOCKED
+  fe->>pg: POST /rpc/set_slot_status {slot_id, status} + Bearer
+  pg->>pg: kiểm JWT → SET ROLE operator
+  pg->>ops: api.set_slot_status() → ops.set_slot_status()
+  ops->>db: UPDATE parking_slot SET status
+  alt ô tồn tại
+    db->>db: trigger: slot_status_log (OPERATOR) + pg_notify
+    pg-->>fe: 200
+    fe-->>staff: ô đổi màu
+  else không có ô
+    ops-->>pg: RAISE P0002
+    pg-->>fe: 404
+    fe-->>staff: báo lỗi
+  end

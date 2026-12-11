@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  participant rfid as «device» Đầu đọc RFID
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  participant barrier as «device» Barrier / bảng LED
+  rfid->>pg: POST /rpc/vehicle_entry {rfid_tag, gate} + token gateway
+  pg->>ops: ops.vehicle_entry()
+  ops->>db: SELECT vehicle_id FROM ops.vehicle WHERE rfid_tag
+  opt thẻ chưa đăng ký
+    ops->>db: INSERT ops.vehicle ('GUEST_' || thẻ, VISITOR)
+  end
+  ops->>ops: allocate_slot(): rank_free_slots + FOR UPDATE SKIP LOCKED
+  alt còn chỗ
+    ops->>db: INSERT phiên RESERVED · ô → RESERVED
+    pg-->>rfid: 200 {slot_id, level_id}
+    rfid->>barrier: hiện ô trên LED, mở barrier
+  else hết chỗ
+    pg-->>rfid: 4xx P0001
+    rfid->>barrier: LED “Hết chỗ”, giữ barrier đóng
+  end

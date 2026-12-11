@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph L_staff["Nhân viên vận hành"]
+    direction TB
+    n1((" "))
+    n2("Mở danh sách phiên trên Điều hành")
+    n6("Tìm theo biển số, chọn một phiên")
+    n7{"Thao tác?"}
+    n8("Hủy giữ chỗ hộ khách (UC27)")
+    n9("Cho xe ra theo biển số (UC26)")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("GET /sessions?limit=60 (kèm biển số lọc) + Bearer")
+    n5("Hiện bảng: biển số, chủ xe, ô, trạng thái, giờ vào, phí")
+    n10("Làm mới danh sách")
+    n11(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("View api.sessions: phiên + xe + thông tin chủ xe cư dân")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7
+  n7 -->|"Hủy giữ chỗ"| n8
+  n7 -->|"Cho xe ra"| n9
+  n9 --> n10
+  n10 --> n11
+  n8 --> n10
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n11 startEnd
+  style L_staff fill:#ffe6cc,stroke:#d79b00
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

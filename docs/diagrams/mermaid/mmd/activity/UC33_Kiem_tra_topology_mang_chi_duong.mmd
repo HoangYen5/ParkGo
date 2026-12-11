@@ -1,0 +1,33 @@
+flowchart TB
+  subgraph L_admin["Quản trị viên"]
+    direction TB
+    n1((" "))
+    n2("Mở tab Mạng chỉ đường")
+    n7("Kiểm tra node cô lập / cạnh đóng, sửa dữ liệu rồi kiểm tra lại")
+    n8("Ghi nhận mạng hợp lệ")
+    n9(((" ")))
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("POST /rpc/topology_report + Bearer (gis_admin)")
+    n5("Hiện báo cáo và danh sách lỗi")
+    n6{"Mạng liên thông?"}
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("Đếm node, cạnh, cạnh đóng; số node tới được; node cô lập; ô chưa gắn node; engine")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 -->|"Không"| n7
+  n6 -->|"Có"| n8
+  n8 --> n9
+  n7 --> n2
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n9 startEnd
+  style L_admin fill:#f8cecc,stroke:#b85450
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

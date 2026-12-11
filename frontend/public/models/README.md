@@ -1,15 +1,16 @@
-# Mô hình GLB theo LOD
+# Mô hình 3D cho web
 
-Xuất từ Blender:
+Sinh bằng `tools/blender/export_web.py` từ `bcons-green-topaz-detailed.blend` (cần Blender ≥ 5.3):
 
+```powershell
+blender -b ..\bcons-green-topaz-detailed.blend --python tools\blender\export_web.py -- --out frontend\public\models
 ```
-blender -b ../bcons-green-topaz-detailed.blend --python tools/blender/export_lod.py -- --out frontend/public/models
-```
 
-| File | LOD | Dùng ở frontend |
-|---|---|---|
-| `building_lod0.glb` | LOD0 – khối tòa nhà | thay khối dựng thủ tục khi `VITE_USE_GLB=true` |
-| `building_lod1.glb` | LOD1 – lưới giản lược | khai báo trong `indoor.model_asset`, dành cho client khác |
-| `building_lod2.glb` | LOD2 – chi tiết đầy đủ | như trên |
+| File | Dùng ở frontend |
+|---|---|
+| `building_lod2.glb` | LOD2 (tô một màu) và nền của LOD3 (vật liệu gốc) |
+| `building_detail.glb` | LOD3 — nạp lười khi người dùng lần đầu tới LOD3 |
+| `building_meta.json` | thông số khớp toạ độ Blender → CSDL, số mặt, kích thước |
 
-Khi chưa có GLB, frontend dựng LOD0/LOD1/LOD2 trực tiếp từ hình học trong CSDL.
+File nén Draco — bộ giải nén nằm ở `public/draco/` (chép từ `three/examples/jsm/libs/draco/gltf`).
+Thiếu GLB thì frontend tự dùng khối đùn từ footprint trong CSDL.

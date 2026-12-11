@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (MyCarPage)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant db as Bảng CSDL PostGIS
+  user->>fe: nhập biển số
+  fe->>pg: POST /rpc/find_car {plate}
+  pg->>api: api.find_car()
+  api->>db: vehicle JOIN parking_session (RESERVED, PARKED) JOIN parking_slot theo plate_key
+  db-->>api: ô, tầng, trạng thái
+  alt có xe trong bãi
+    api-->>pg: {plate, slot_id, level_id, status}
+    pg-->>fe: 200
+    fe->>fe: đánh dấu ô, đưa camera tới tầng
+    fe-->>user: vị trí xe + nút Chỉ đường
+  else không có
+    api-->>pg: null
+    pg-->>fe: 200 null
+    fe-->>user: báo không tìm thấy
+  end

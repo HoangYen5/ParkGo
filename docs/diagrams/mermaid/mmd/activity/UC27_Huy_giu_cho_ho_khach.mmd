@@ -1,0 +1,35 @@
+flowchart TB
+  subgraph L_staff["Nhân viên vận hành"]
+    direction TB
+    n1((" "))
+    n2("Chọn phiên RESERVED trong danh sách")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("Hỏi xác nhận")
+    n4("POST /rpc/cancel_reservation {session_id} + Bearer")
+    n7("Không thay đổi (đã đỗ / đã đóng)")
+    n9("Làm mới danh sách")
+    n10(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n5("cancel_reservation: chỉ áp dụng phiên RESERVED")
+    n6{"Phiên còn RESERVED?"}
+    n8("Phiên → CANCELLED; ô → FREE; log USER_CANCEL")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 -->|"Không"| n7
+  n6 -->|"Có"| n8
+  n8 --> n9
+  n9 --> n10
+  n7 --> n9
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n10 startEnd
+  style L_staff fill:#ffe6cc,stroke:#d79b00
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

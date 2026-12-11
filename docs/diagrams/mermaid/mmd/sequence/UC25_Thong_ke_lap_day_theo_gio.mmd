@@ -1,0 +1,16 @@
+sequenceDiagram
+  autonumber
+  actor staff as Nhân viên vận hành
+  participant fe as Giao diện web (DashboardPage)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant db as Bảng CSDL PostGIS
+  staff->>fe: mở Điều hành
+  fe->>pg: GET /occupancy_hourly + Bearer
+  pg->>api: SELECT * FROM api.occupancy_hourly
+  api->>db: generate_series 24 giờ × parking_slot · tra slot_status_log
+  db-->>api: trạng thái theo giờ
+  api-->>pg: [{hour, occupancy_pct}]
+  pg-->>fe: 200
+  fe->>fe: vẽ biểu đồ đường
+  fe-->>staff: biểu đồ 24 giờ

@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor res as Cư dân
+  participant fe as Giao diện web (FindSpotPage)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  res->>fe: chọn “Cư dân”, nhập họ tên, SĐT, căn hộ
+  fe->>fe: kiểm tra bắt buộc + định dạng SĐT
+  fe->>pg: POST /rpc/check_in {plate, gate, owner_kind: RESIDENT, owner_name, owner_phone, apartment}
+  pg->>ops: ops.check_in()
+  ops->>db: SELECT indoor.space WHERE space_id = căn hộ AND space_class = 'UNIT'
+  db-->>ops: kết quả
+  alt thông tin hợp lệ
+    ops->>db: INSERT / UPDATE ops.vehicle (CHECK ràng buộc cư dân)
+    ops->>ops: allocate_slot(…, điểm đến = căn hộ)
+    ops-->>pg: session_id
+    pg-->>fe: 200 vé
+    fe-->>res: hiện vé + ô gần căn hộ
+  else thiếu họ tên / SĐT sai / căn hộ không tồn tại
+    ops-->>pg: RAISE 22023
+    pg-->>fe: 400
+    fe-->>res: báo lỗi cần sửa
+  end

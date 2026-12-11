@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph L_iot["Thiết bị IoT"]
+    direction TB
+    n1((" "))
+    n2("Đọc thẻ RFID tại cổng ra")
+    n3("Gửi vehicle_exit(rfid_tag, gate)")
+    n6("Barrier đóng, báo nhân viên xử lý")
+    n7(((" ")))
+    n9("Hiện phí, mở barrier")
+    n10(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("Tìm phiên đang hoạt động của xe theo thẻ")
+    n5{"Có phiên?"}
+    n8("complete_session: tính phí (UC14), COMPLETED, ô → FREE")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 -->|"Không"| n6
+  n6 --> n7
+  n5 -->|"Có"| n8
+  n8 --> n9
+  n9 --> n10
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n7,n10 startEnd
+  style L_iot fill:#e1d5e7,stroke:#9673a6
+  style L_sys fill:#fff2cc,stroke:#d6b656

@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (NavigationPage)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  user->>fe: bấm “Xác nhận đã đỗ”
+  fe->>pg: POST /rpc/confirm_my_parking {plate, ticket}
+  pg->>api: api.confirm_my_parking()
+  api->>ops: session_by_ticket()
+  ops-->>api: session_id
+  api->>db: SELECT slot_id FROM parking_session
+  api->>ops: confirm_parked(slot, 'APP')
+  ops->>db: SELECT status FROM parking_slot FOR UPDATE
+  alt ô RESERVED, phiên RESERVED
+    ops->>db: phiên → PARKED (parked_at) · ô → OCCUPIED (log APP + pg_notify)
+  else ô đã OCCUPIED
+    ops->>ops: không thay đổi
+  end
+  api-->>pg: JSON phiên
+  pg-->>fe: 200
+  fe-->>user: vé chuyển sang “Đang đỗ”

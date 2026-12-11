@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  actor staff as Nhân viên vận hành
+  participant fe as Giao diện web (LoginPage / router)
+  participant pg as PostgREST (schema api)
+  participant auth as Xác thực api.login / auth.*
+  participant db as Bảng CSDL PostGIS
+  staff->>fe: nhập username, password
+  fe->>pg: POST /rpc/login {username, password} (vai trò web_anon)
+  pg->>auth: api.login()
+  auth->>db: SELECT staff_user WHERE username AND active
+  db-->>auth: password_hash, role
+  auth->>auth: crypt(password, hash) = hash ?
+  alt đúng
+    auth->>auth: sign_jwt({role: operator | gis_admin, username, exp})
+    auth->>db: UPDATE last_login_at
+    auth-->>pg: {token, user}
+    pg-->>fe: 200
+    fe->>fe: lưu token sessionStorage, dựng menu theo vai trò
+    fe-->>staff: vào trang quản lý
+  else sai
+    auth-->>pg: RAISE 28P01
+    pg-->>fe: 401
+    fe-->>staff: báo sai thông tin
+  end
+  staff->>fe: bấm Đăng xuất
+  fe->>fe: xóa token, về /map

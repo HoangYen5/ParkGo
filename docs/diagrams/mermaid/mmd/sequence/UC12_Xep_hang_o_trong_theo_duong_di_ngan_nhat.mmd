@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  participant fe as Giao diện web (FindSpotPage)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant net as Mạng chỉ đường net.*
+  participant db as Bảng CSDL PostGIS
+  fe->>pg: POST /rpc/rank_slots {gate, vehicle_type, destination, preferred_level}
+  pg->>ops: rank_free_slots()
+  ops->>db: SELECT node_id FROM net.node WHERE code = cổng AND node_type = 'GATE'
+  ops->>ops: compatible_slot_types(loại xe)
+  opt có điểm đến
+    ops->>net: node_of_space(điểm đến) · travel_costs_from(node, WALKING)
+    net->>db: Dijkstra một-tới-tất-cả trên net.edge
+    net-->>ops: agg_cost từng node
+  end
+  ops->>db: parking_slot (FREE, loại phù hợp) JOIN slot_travel_cost (cổng)
+  db-->>ops: ứng viên
+  ops->>ops: tính điểm, ORDER BY điểm LIMIT N
+  ops-->>pg: [{slot_id, level_id, drive_cost_s, walk_cost_s, score}]
+  pg-->>fe: 200

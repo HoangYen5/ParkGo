@@ -1,0 +1,33 @@
+flowchart TB
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n1((" "))
+    n2("Trạng thái ô thay đổi (cấp chỗ, cảm biến, ra bãi, khóa, hết hạn…)")
+    n3("Trigger ghi slot_status_log (nguồn, phiên)")
+    n4("pg_notify('slot_status', {slot_id, old, new, source})")
+  end
+  subgraph L_gw["Gateway (đề xuất)"]
+    direction TB
+    n5{"Có gateway LISTEN?"}
+    n7("Đẩy sự kiện qua WebSocket / SSE")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n6("Client tự làm mới mỗi 3 giây (GET /slot_states)")
+    n8("Cập nhật màu ô trên bản đồ và bảng điều hành")
+    n9(((" ")))
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 -->|"Không"| n6
+  n5 -->|"Có"| n7
+  n7 --> n8
+  n8 --> n9
+  n6 --> n8
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n9 startEnd
+  style L_sys fill:#fff2cc,stroke:#d6b656
+  style L_gw fill:#f5f5f5,stroke:#666666
+  style L_fe fill:#eef4fc,stroke:#6c8ebf

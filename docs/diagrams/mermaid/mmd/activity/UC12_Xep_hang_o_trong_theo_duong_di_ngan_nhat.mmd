@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n1((" "))
+    n2("Gửi cổng, loại xe, điểm đến, tầng ưu tiên")
+    n12("Hiện danh sách gợi ý, tô sáng trên bản đồ")
+    n13(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n3("Tìm node GATE theo mã cổng")
+    n4{"Cổng tồn tại?"}
+    n5("RAISE P0002 “Không tìm thấy cổng”")
+    n6(((" ")))
+    n7("Lấy loại ô tương thích (compatible_slot_types)")
+    n8{"Có điểm đến?"}
+    n9("travel_costs_from(node điểm đến, WALKING) → thời gian đi bộ tới từng ô")
+    n10("Điểm = thời gian lái (net.slot_travel_cost) + đi bộ + 60 s/bậc loại ô + 120 s nếu khác tầng ưu tiên")
+    n11("Lọc ô FREE, sắp xếp tăng dần, lấy N ô đầu")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 -->|"Không"| n5
+  n5 --> n6
+  n4 -->|"Có"| n7
+  n7 --> n8
+  n8 -->|"Có"| n9
+  n8 -->|"Không"| n10
+  n10 --> n11
+  n11 --> n12
+  n12 --> n13
+  n9 --> n10
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n6,n13 startEnd
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

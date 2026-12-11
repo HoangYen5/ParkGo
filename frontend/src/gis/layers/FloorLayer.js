@@ -8,9 +8,11 @@ const WALLED = new Set(['UNIT', 'COMMERCIAL', 'CORE', 'ELEVATOR', 'STAIR']);
 const textureLoader = new THREE.TextureLoader();
 
 /**
- * Chi tiết một tầng:
- *   LOD1 – sàn phủ ảnh mặt bằng (render Blender)
- *   LOD2 – không gian 3D (phòng/lõi thang đùn theo chiều cao) + ô đỗ + nhãn
+ * Nội dung trong nhà của một tầng (chỉ hiện ở LOD3):
+ *   - ô đỗ + xe theo trạng thái thời gian thực, nhãn thang máy / cổng / lối thoát
+ *   - không gian (phòng, lõi thang) để chọn và tô sáng
+ *   - sàn phủ ảnh mặt bằng + tường đùn: chỉ dùng khi KHÔNG có vỏ tầng Blender
+ *     (có vỏ Blender thì tường/sàn thật đã nằm trong mô hình, chỉ giữ vùng chọn vô hình)
  */
 export class FloorLayer {
   constructor(model, level, projection) {
@@ -20,6 +22,8 @@ export class FloorLayer {
     this.group = new THREE.Group();
     this.group.name = `floor-${level.id}`;
     this.spaceMeshes = new Map();
+    this.wallEdges = [];
+    this.blenderShell = false;
     this.highlightedSpace = null;
 
     this.#buildFloor();
@@ -80,6 +84,7 @@ export class FloorLayer {
       mesh.renderOrder = 2;
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
       this.spaceMeshes.set(s.id, mesh);
+      this.wallEdges.push(edges);
       this.detail.add(mesh, edges);
     }
   }
@@ -100,9 +105,14 @@ export class FloorLayer {
     this.detail.add(this.labels);
   }
 
-  /** lod: 1 = chỉ mặt bằng, 2+ = đầy đủ */
-  setDetail(lod) {
-    this.detail.visible = lod >= 2;
+  /** @param {number} lod  LOD hiện hành; @param {{blenderShell:boolean}} opts */
+  setDetail(lod, { blenderShell = false } = {}) {
+    this.blenderShell = blenderShell;
+    this.detail.visible = lod >= 3;
+    this.floorMesh.visible = !blenderShell;
+    this.slabMesh.visible = !blenderShell;
+    this.wallEdges.forEach((e) => { e.visible = !blenderShell; });
+    for (const [id, mesh] of this.spaceMeshes) mesh.material.visible = !blenderShell || id === this.highlightedSpace;
   }
 
   applySlotStates(states) {
@@ -120,6 +130,7 @@ export class FloorLayer {
       if (prev) prev.material.opacity = prev.userData.baseOpacity;
     }
     this.highlightedSpace = spaceId;
+    for (const [id, m] of this.spaceMeshes) m.material.visible = !this.blenderShell || id === spaceId;
     const mesh = spaceId && this.spaceMeshes.get(spaceId);
     if (mesh) {
       mesh.material.color.set(PALETTE.amber);

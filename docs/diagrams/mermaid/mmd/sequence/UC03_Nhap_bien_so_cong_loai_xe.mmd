@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (FindSpotPage)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  user->>fe: nhập biển số
+  fe->>fe: chuẩn hóa, kiểm tra 5–12 ký tự
+  alt không hợp lệ
+    fe-->>user: báo lỗi biển số
+  else hợp lệ
+    user->>fe: chọn cổng, loại xe, điểm đến
+    fe->>pg: POST /rpc/rank_slots {gate, vehicle_type, destination}
+    pg->>ops: rank_free_slots()
+    ops-->>pg: ô gợi ý
+    pg-->>fe: 200
+    fe-->>user: cập nhật danh sách gợi ý
+  end
+  fe->>pg: POST /rpc/check_in {plate, …} (khi bấm Giữ chỗ)
+  pg->>ops: ops.check_in(): plate_key(plate), kiểm tra độ dài
+  ops-->>pg: tiếp tục cấp chỗ (UC02) hoặc RAISE 22023

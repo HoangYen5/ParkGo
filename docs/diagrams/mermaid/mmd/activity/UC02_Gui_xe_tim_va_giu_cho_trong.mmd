@@ -1,0 +1,54 @@
+flowchart TB
+  subgraph L_user["Người gửi xe"]
+    direction TB
+    n1((" "))
+    n2("Mở trang Gửi xe (/find)")
+    n3("Nhập biển số, cổng, loại xe, điểm đến (UC03)")
+    n4{"Chủ xe là cư dân?"}
+    n5("Khai báo họ tên, SĐT, căn hộ (UC04)")
+    n11("Chọn một ô (hoặc để hệ thống chọn ô tốt nhất), bấm Giữ chỗ")
+    n18("Bắt đầu dẫn đường (UC05) hoặc xem Xe của tôi (UC06)")
+    n19(((" ")))
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n6("Gọi rank_slots — xếp hạng ô trống (UC12)")
+    n8{"Có ô gợi ý?"}
+    n9("Báo bãi đã hết chỗ phù hợp")
+    n10(((" ")))
+    n12("Gọi check_in(plate, gate, …, slot_id)")
+    n15("Báo lỗi: xe đang có phiên / ô vừa bị người khác giữ")
+    n17("Lưu vé trên thiết bị, hiện vé điện tử (UC13)")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n7("Trả danh sách ô FREE phù hợp, sắp theo tổng thời gian đi")
+    n13("Kiểm tra biển số, xe chưa có phiên mở; lưu xe; allocate_slot khóa ô (SKIP LOCKED)")
+    n14{"Cấp chỗ thành công?"}
+    n16("Ô → RESERVED; tạo phiên, mã vé, hạn giữ chỗ 15 phút")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 -->|"Có"| n5
+  n4 -->|"Không"| n6
+  n6 --> n7
+  n7 --> n8
+  n8 -->|"Không"| n9
+  n9 --> n10
+  n8 -->|"Có"| n11
+  n11 --> n12
+  n12 --> n13
+  n13 --> n14
+  n14 -->|"Không"| n15
+  n14 -->|"Có"| n16
+  n16 --> n17
+  n17 --> n18
+  n18 --> n19
+  n5 --> n6
+  n15 --> n6
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n10,n19 startEnd
+  style L_user fill:#dae8fc,stroke:#6c8ebf
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

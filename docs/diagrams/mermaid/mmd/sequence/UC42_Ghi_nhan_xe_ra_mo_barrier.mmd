@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  participant rfid as «device» Đầu đọc RFID
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  participant barrier as «device» Barrier / bảng LED
+  rfid->>pg: POST /rpc/vehicle_exit {rfid_tag, gate} + token gateway
+  pg->>ops: ops.vehicle_exit()
+  ops->>db: phiên RESERVED / PARKED của xe có rfid_tag
+  alt có phiên
+    ops->>ops: complete_session(): calc_fee
+    ops->>db: phiên COMPLETED · ô FREE (log EXIT)
+    pg-->>rfid: 200 {fee_vnd}
+    rfid->>barrier: hiện phí, mở barrier
+  else không có phiên
+    pg-->>rfid: 404
+    rfid->>barrier: giữ barrier đóng, báo nhân viên
+  end

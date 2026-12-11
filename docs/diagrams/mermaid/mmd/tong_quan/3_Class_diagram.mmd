@@ -1,0 +1,241 @@
+classDiagram
+  direction LR
+  namespace indoor {
+    class Building {
+      +text building_id «PK»
+      +text code
+      +text name
+      +text address
+      +Point4326 anchor_wgs84
+      +float anchor_rotation_deg
+      +PolygonZ footprint «LOD0»
+      +PolygonZ podium_footprint
+      +to_wgs84(geom) geometry
+      +building_model() json
+    }
+    class ModelAsset {
+      +bigint asset_id «PK»
+      +int lod 0..3
+      +text uri
+      +text format = GLB
+      +float min_distance_m
+      +float max_distance_m
+    }
+    class Level {
+      +text level_id «PK»
+      +text name
+      +text short_name
+      +int ordinal
+      +float elevation_m
+      +text floorplan_uri
+      +PolygonZ footprint «LOD1»
+    }
+    class Space {
+      +text space_id «PK»
+      +text space_class
+      +text name
+      +jsonb properties
+      +PolygonZ geom «LOD2»
+      +float area_m2 «generated»
+    }
+    class ParkingSlot {
+      +text slot_id «PK»
+      +text zone
+      +int slot_number
+      +SlotType slot_type
+      +SlotStatus status
+      +float heading_deg
+      +PointZ center
+      +timestamptz status_changed_at
+      +rank_free_slots(gate, type, dest)
+      +allocate_slot(vehicle, gate)
+      +confirm_parked(slot)
+      +slot_vacated(slot)
+      +set_slot_status(slot, status)
+    }
+  }
+  namespace net {
+    class Node {
+      +bigint node_id «PK»
+      +text code
+      +text node_type
+      +text label
+      +PointZ geom
+    }
+    class Edge {
+      +bigint edge_id «PK»
+      +text edge_type
+      +TravelMode[] allowed_modes
+      +bool is_closed
+      +LineStringZ geom
+      +float length_m «generated»
+      +float dz_m «generated»
+      +edge_cost(mode) float
+      +shortest_path(src, targets, mode)
+      +travel_costs_from(src, mode)
+      +topology_report() json
+    }
+    class SlotTravelCost {
+      +bigint gate_node_id «PK,FK»
+      +text slot_id «PK,FK»
+      +float drive_cost_s
+      +refresh_slot_travel_cost()
+    }
+  }
+  namespace iot {
+    class Device {
+      +text device_id «PK»
+      +text device_type
+      +text status
+      +timestamptz last_seen_at
+      +PointZ geom «LOD3»
+      +ingest_sensor(device, occupied, cm)
+    }
+    class SensorEvent {
+      +bigint event_id «PK»
+      +bool occupied
+      +real distance_cm
+      +timestamptz observed_at
+    }
+  }
+  namespace ops {
+    class Vehicle {
+      +text vehicle_id «PK»
+      +text plate
+      +text plate_key «unique»
+      +VehicleType vehicle_type
+      +OwnerKind owner_kind
+      +text owner_name
+      +text owner_phone
+      +text rfid_tag
+      +plate_key(plate) text
+    }
+    class ParkingSession {
+      +bigint session_id «PK»
+      +text entry_gate
+      +text exit_gate
+      +SessionStatus status
+      +text ticket_code
+      +timestamptz entered_at
+      +timestamptz reserved_at
+      +timestamptz reservation_expires_at
+      +timestamptz parked_at
+      +timestamptz exited_at
+      +int fee_vnd
+      +text allocation_strategy
+      +check_in(plate, gate) json
+      +session_by_ticket(plate, ticket)
+      +complete_session(id, gate)
+      +cancel_reservation(id)
+      +expire_reservations() int
+    }
+    class SlotStatusLog {
+      +bigint log_id «PK»
+      +SlotStatus old_status
+      +SlotStatus new_status
+      +text source
+      +timestamptz changed_at
+    }
+    class ZoneLock {
+      +bigint lock_id «PK»
+      +text reason
+      +Polygon geom
+      +timestamptz locked_from
+      +timestamptz locked_until
+      +timestamptz released_at
+      +text created_by
+      +lock_zone(level, wkt, reason)
+      +release_zone(id)
+    }
+    class Tariff {
+      +VehicleType vehicle_type «PK»
+      +int block_minutes
+      +int first_block_vnd
+      +int next_block_vnd
+      +int free_minutes
+      +calc_fee(type, from, to) int
+    }
+  }
+  namespace auth {
+    class StaffUser {
+      +text username «PK»
+      +text password_hash
+      +text full_name
+      +StaffRole role
+      +bool active
+      +timestamptz last_login_at
+      +login(user, pass) token
+      +create_staff()
+      +update_staff()
+      +reset_staff_password()
+    }
+    class AuthSettings {
+      +text jwt_secret
+      +interval token_ttl = 8h
+      +sign_jwt(payload) text
+      +hash_password(pw) text
+    }
+  }
+  class SlotStatus {
+    <<enumeration>>
+    FREE
+    RESERVED
+    OCCUPIED
+    BLOCKED
+  }
+  class SessionStatus {
+    <<enumeration>>
+    RESERVED
+    PARKED
+    COMPLETED
+    CANCELLED
+    EXPIRED
+  }
+  class TravelMode {
+    <<enumeration>>
+    DRIVING
+    WALKING
+    ACCESSIBLE
+    EVACUATION
+  }
+  class SlotType {
+    <<enumeration>>
+    STANDARD
+    EV
+    ACCESSIBLE
+    WIDE
+  }
+  class VehicleType {
+    <<enumeration>>
+    CAR
+    EV
+    ACCESSIBLE
+    SUV
+  }
+  class OwnerKind {
+    <<enumeration>>
+    RESIDENT
+    VISITOR
+  }
+  class StaffRole {
+    <<enumeration>>
+    OPERATOR
+    ADMIN
+  }
+  Building "1" *-- "1..*" Level : có
+  Building "1" *-- "0..4" ModelAsset : LOD0–3
+  Level "1" *-- "*" Space : chứa
+  Space "1" -- "0..1" ParkingSlot : là ô đỗ
+  Space "0..1" -- "*" Node : đại diện (dual graph)
+  Node "1" -- "*" Edge : source / target
+  ParkingSlot "1" -- "1" Node : node_id
+  SlotTravelCost "*" -- "1" ParkingSlot
+  Device "*" -- "0..1" ParkingSlot : gắn với
+  Device "1" *-- "*" SensorEvent : phát
+  Vehicle "1" -- "*" ParkingSession : gửi
+  ParkingSession "*" -- "0..1" ParkingSlot : chiếm
+  ParkingSession "0..1" -- "*" SlotStatusLog
+  Vehicle "*" -- "0..1" Space : căn hộ (cư dân)
+  ParkingSession ..> Tariff : «use» calc_fee
+  ZoneLock ..> StaffUser : created_by
+  StaffUser ..> AuthSettings : «use»

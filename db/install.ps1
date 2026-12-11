@@ -1,4 +1,4 @@
-<#
+﻿<#
   Cài CSDL vào PostgreSQL + PostGIS đã cài sẵn trên Windows (không dùng Docker).
   Ví dụ:
     .\db\install.ps1 -Database parkgo -User postgres

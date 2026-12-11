@@ -3,12 +3,12 @@ import { appStore } from '../../state/appStore.js';
 import { getMap } from '../../gis/mapHost.js';
 
 export const LOD_OPTIONS = [
-  { id: 'AUTO', label: 'Tự động', hint: 'Theo khoảng cách camera' },
-  { id: 0, label: 'LOD0 · Tòa nhà', hint: 'Khối footprint + chiều cao' },
-  { id: 1, label: 'LOD1 · Tầng', hint: 'Sàn tầng + mặt bằng' },
-  { id: 2, label: 'LOD2 · Ô đỗ / Phòng', hint: 'Không gian trong nhà' },
-  { id: 3, label: 'LOD3 · IoT', hint: 'Cảm biến, camera, RFID' },
+  { id: 'AUTO', label: 'Tự động', hint: 'Theo độ cao camera so với mặt đất' },
+  { id: 3, label: 'LOD3 · Chi tiết', hint: 'Camera 0–100 m: vật liệu, nội thất, trong nhà' },
+  { id: 2, label: 'LOD2 · Hình dáng', hint: 'Camera 100–250 m: hình khối tòa nhà' },
+  { id: 1, label: 'LOD1 · Khối hộp', hint: 'Camera trên 250 m: hộp bao tháp + khối đế' },
 ];
+export const LOD_NAMES = { 1: 'LOD1 Khối hộp', 2: 'LOD2 Hình dáng', 3: 'LOD3 Chi tiết' };
 
 /**
  * Cụm điều khiển nổi: 2D/3D, la bàn, LOD, mạng chỉ đường, căn giữa.
@@ -63,13 +63,21 @@ export function LodIndicator() {
   const map = getMap();
   const lvl = h('span');
   const lod = h('b');
-  const el = h('div.lod-indicator', icon('view_in_ar'), lvl, h('span', '·'), lod);
-  const names = ['LOD0 Tòa nhà', 'LOD1 Tầng', 'LOD2 Ô đỗ/Phòng', 'LOD3 IoT'];
+  const alt = h('span.lod-alt');
+  const el = h('div.lod-indicator', icon('view_in_ar'), lvl, h('span', '·'), lod, alt);
   const sync = () => {
     lvl.textContent = appStore.get().model.levelName(appStore.get().activeLevel);
-    lod.textContent = names[map.currentLod];
+    lod.textContent = LOD_NAMES[map.currentLod] ?? '';
   };
   const u1 = map.on('lod', sync);
+  // Độ cao camera (cập nhật ~4 lần/giây) — giúp hiểu vì sao LOD đổi
+  let last = 0;
+  const u3 = map.on('frame', () => {
+    const now = performance.now();
+    if (now - last < 250) return;
+    last = now;
+    alt.textContent = map.viewMode === '2D' ? ' · 2D' : ` · ${Math.max(0, Math.round(map.cameraAltitude))} m`;
+  });
   const u2 = appStore.subscribe((s) => s.activeLevel, sync, { immediate: true });
-  return { el, destroy: () => { u1(); u2(); } };
+  return { el, destroy: () => { u1(); u2(); u3(); } };
 }

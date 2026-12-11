@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (FindSpotPage)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant net as Mạng chỉ đường net.*
+  participant db as Bảng CSDL PostGIS
+  user->>fe: nhập biển số, cổng, loại xe, điểm đến [+ thông tin cư dân]
+  fe->>pg: POST /rpc/rank_slots {gate, vehicle_type, destination}
+  pg->>ops: rank_free_slots()
+  ops->>net: travel_costs_from(điểm đến, WALKING)
+  net-->>ops: thời gian đi bộ tới từng node
+  ops->>db: ô FREE hợp loại xe JOIN net.slot_travel_cost (từ cổng)
+  db-->>ops: danh sách ô
+  ops-->>pg: top-N ô + điểm (giây)
+  pg-->>fe: 200 gợi ý
+  fe-->>user: tô sáng ô gợi ý trên bản đồ
+  user->>fe: chọn ô, bấm “Giữ chỗ”
+  fe->>pg: POST /rpc/check_in {plate, gate, vehicle_type, owner_kind, …, slot_id}
+  pg->>ops: ops.check_in()
+  ops->>db: UPSERT ops.vehicle theo plate_key
+  ops->>ops: allocate_slot(): expire_reservations() · SELECT … FOR UPDATE SKIP LOCKED
+  alt còn ô, xe chưa có phiên mở
+    ops->>db: INSERT parking_session (RESERVED, mã vé, hạn 15 phút) · ô → RESERVED
+    ops-->>pg: session_id
+    pg-->>fe: 200 {slot_id, ticket_code, reservation_expires_at}
+    fe->>fe: lưu vé (localStorage)
+    fe-->>user: hiện vé điện tử
+  else hết chỗ / đang có phiên / ô vừa bị giữ
+    ops-->>pg: RAISE P0001 / 23505 / 40001
+    pg-->>fe: 4xx
+    fe-->>user: báo lỗi, gợi ý chọn lại
+  end

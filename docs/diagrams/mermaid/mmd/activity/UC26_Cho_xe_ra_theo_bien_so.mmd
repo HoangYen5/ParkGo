@@ -1,0 +1,40 @@
+flowchart TB
+  subgraph L_staff["Nhân viên vận hành"]
+    direction TB
+    n1((" "))
+    n2("Nhập / chọn biển số và cổng ra")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("POST /rpc/vehicle_exit_by_plate + Bearer")
+    n6("Báo không có xe trong bãi")
+    n7(((" ")))
+    n9("Hiện phí, cập nhật danh sách")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("active_session_of_plate(biển số)")
+    n5{"Có phiên đang hoạt động?"}
+    n8("complete_session: tính phí (UC14), COMPLETED, ô → FREE")
+  end
+  subgraph L_iot["Thiết bị IoT"]
+    direction TB
+    n10("Mở barrier cổng ra")
+    n11(((" ")))
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 -->|"Không"| n6
+  n6 --> n7
+  n5 -->|"Có"| n8
+  n8 --> n9
+  n9 --> n10
+  n10 --> n11
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n7,n11 startEnd
+  style L_staff fill:#ffe6cc,stroke:#d79b00
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656
+  style L_iot fill:#e1d5e7,stroke:#9673a6
