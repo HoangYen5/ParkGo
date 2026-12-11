@@ -29,12 +29,15 @@ const CUT_ABOVE_FLOOR = 1.7; // m — mặt cắt ngang tầng đang xem (kiểu
 
 /**
  * Lớp phủ cố ý nằm sát / trùng mặt phẳng với lớp dưới trong mô hình Blender (đo được 0–3 cm):
- * hoàn thiện sàn trên sàn bê tông, sàn gỗ trên hoàn thiện, đường nhựa > gạch lát > cỏ, kính trong mặt tường.
- * Đẩy lớp trên về phía camera bằng polygonOffset để hết nhấp nháy (z-fighting).
+ * hoàn thiện sàn trên sàn bê tông, sàn gỗ trên hoàn thiện, kính trong mặt tường; ngoài sân:
+ * cỏ < gạch lát < đường nhựa < lối đi bộ, sơn trắng < vạch làn, sơn thoát hiểm, vùng điểm tập kết.
+ * Đẩy lớp trên về phía camera bằng polygonOffset để hết nhấp nháy (z-fighting). Hạng cao hơn = nằm trên.
  */
 const LAYER_ON_TOP = [
+  [/^(Diem_TapKet|Tuyen_Xe|ThoatHiem_XanhLa)/i, 4],
+  [/^(Loi_DiBo|Son_Trang)/i, 3],
   [/^(Kinh|CT_San|Duong_Nhua)/i, 2],
-  [/^(Can_|HanhLang|Sanh_|San_Lat_Gach)/i, 1],
+  [/^(Can_|HanhLang|Sanh_|Shop_San|San_Lat_Gach)/i, 1],
 ];
 function setLayerOffset(m, rank = LAYER_ON_TOP.find(([re]) => re.test(m.name))?.[1] ?? 0) {
   if (!rank) return;
