@@ -8,9 +8,9 @@ const WALLED = new Set(['UNIT', 'COMMERCIAL', 'CORE', 'ELEVATOR', 'STAIR']);
 const textureLoader = new THREE.TextureLoader();
 
 /**
- * Nội dung trong nhà của một tầng:
- *   - LOD2: không gian (phòng, lõi thang) để chọn / tô sáng, nhãn thang máy / cổng / lối thoát
- *   - LOD3: thêm ô đỗ + xe theo trạng thái thời gian thực
+ * Nội dung trong nhà của một tầng (chỉ hiện ở LOD4):
+ *   - ô đỗ + xe theo trạng thái thời gian thực, nhãn thang máy / cổng / lối thoát
+ *   - không gian (phòng, lõi thang) để chọn và tô sáng
  *   - sàn phủ ảnh mặt bằng + tường đùn: chỉ dùng khi KHÔNG có vỏ tầng Blender
  *     (có vỏ Blender thì tường/sàn thật đã nằm trong mô hình, chỉ giữ vùng chọn vô hình)
  */
@@ -108,8 +108,7 @@ export class FloorLayer {
   /** @param {number} lod  LOD hiện hành; @param {{blenderShell:boolean}} opts */
   setDetail(lod, { blenderShell = false } = {}) {
     this.blenderShell = blenderShell;
-    this.detail.visible = lod >= 2; // LOD2: mặt bằng tầng (không gian, nhãn cổng / thang / lối thoát)
-    if (this.slots) this.slots.group.visible = lod >= 3; // LOD3: ô đỗ + xe
+    this.detail.visible = lod >= 4;
     this.floorMesh.visible = !blenderShell;
     this.slabMesh.visible = !blenderShell;
     this.wallEdges.forEach((e) => { e.visible = !blenderShell; });
@@ -140,7 +139,7 @@ export class FloorLayer {
   }
 
   pickables() {
-    return [this.slots?.group.visible && this.slots.pads, ...this.spaceMeshes.values()].filter(Boolean);
+    return [this.slots?.pads, ...this.spaceMeshes.values()].filter(Boolean);
   }
 
   dispose() {

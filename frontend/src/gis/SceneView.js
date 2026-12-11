@@ -29,7 +29,7 @@ export class SceneView {
     this.activeLevelId = model.parkingLevels[0]?.id ?? model.levels[0].id;
     this.viewMode = '3D';
     this.lodMode = 'AUTO';
-    this.currentLod = 3;
+    this.currentLod = 4;
     this.lodKey = '';
     this.cutaway = true;
     this.ghostLevels = new Set();
@@ -54,7 +54,7 @@ export class SceneView {
     // AgX = tone mapping mặc định của Blender → màu vật liệu gần với khung nhìn Blender
     this.renderer.toneMapping = THREE.AgXToneMapping;
     this.renderer.toneMappingExposure = 1.0;
-    this.renderer.localClippingEnabled = true; // mặt cắt tầng (LOD2–3)
+    this.renderer.localClippingEnabled = true; // mặt cắt tầng (LOD4)
     this.isMobile = window.matchMedia('(pointer: coarse)').matches;
     this.renderer.shadowMap.enabled = !this.isMobile;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -66,7 +66,7 @@ export class SceneView {
   #initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(PALETTE.background);
-    this.scene.fog = new THREE.Fog(PALETTE.background, 700, 1800); // xa đủ để LOD0 (camera > 300 m) vẫn rõ
+    this.scene.fog = new THREE.Fog(PALETTE.background, 700, 1800); // xa đủ để LOD1 (camera > 300 m) vẫn rõ
     // Ánh sáng môi trường (IBL) cho vật liệu PBR xuất từ Blender (Principled BSDF → glTF)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -133,7 +133,7 @@ export class SceneView {
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const floor = this.floorLayers.get(this.activeLevelId);
-    if (!floor || this.currentLod < 2) return;
+    if (!floor || this.currentLod < 4) return;
     const hit = this.raycaster.intersectObjects(floor.pickables(), false)[0];
     if (!hit) { this.emit('emptyclick'); return; }
     if (hit.object.userData.kind === 'slots') this.emit('slotclick', hit.object.userData.slotIds[hit.instanceId]);
@@ -292,29 +292,29 @@ export class SceneView {
 
   /**
    * LOD theo độ cao camera so với mặt đất (CONFIG.lod):
-   *   ≤ detailBelow (100 m) → LOD3 ô đỗ, cửa, cột, thiết bị và chi tiết cần thiết
-   *   ≤ planBelow   (180 m) → LOD2 mặt bằng tầng, vùng đỗ, hành lang, lối dốc
-   *   ≤ blockBelow  (300 m) → LOD1 khối công trình và khối tầng đơn giản
-   *   cao hơn               → LOD0 dấu chân công trình và phạm vi khu đất
+   *   ≤ interiorBelow (100 m) → LOD4 nội thất   (cắt mở tầng đang xem: ô đỗ, phòng, tuyến đường)
+   *   ≤ detailBelow   (180 m) → LOD3 kiến trúc  (vật liệu Blender, ban công, chi tiết mặt ngoài)
+   *   ≤ shapeBelow    (300 m) → LOD2 có mái     (hình khối Blender, một màu)
+   *   cao hơn                 → LOD1 khối       (đùn footprint, mái phẳng)
    * Có vùng đệm (hysteresis) quanh mỗi ngưỡng để không nhấp nháy khi camera đứng sát ngưỡng.
-   * Chế độ 2D luôn là LOD3 (mặt bằng tầng đầy đủ ô đỗ).
+   * Chế độ 2D luôn là LOD4 (mặt bằng tầng).
    */
   #computeLod() {
     if (this.lodMode !== 'AUTO') return Number(this.lodMode);
-    if (this.viewMode === '2D') return 3;
-    const { detailBelow, planBelow, blockBelow, hysteresis } = CONFIG.lod;
+    if (this.viewMode === '2D') return 4;
+    const { interiorBelow, detailBelow, shapeBelow, hysteresis } = CONFIG.lod;
     const alt = this.cameraAltitude;
     const cur = this.currentLod;
     const pad = (edge, finerNow) => edge + (finerNow ? hysteresis : -hysteresis);
-    if (alt <= pad(detailBelow, cur === 3)) return 3;
-    if (alt <= pad(planBelow, cur >= 2)) return 2;
-    if (alt <= pad(blockBelow, cur >= 1)) return 1;
-    return 0;
+    if (alt <= pad(interiorBelow, cur === 4)) return 4;
+    if (alt <= pad(detailBelow, cur >= 3)) return 3;
+    if (alt <= pad(shapeBelow, cur >= 2)) return 2;
+    return 1;
   }
 
   #applyLod(force = false) {
     const lod = this.#computeLod();
-    const near = lod === 3 && this.#cameraDistance() < CONFIG.lod.devicesBelow;
+    const near = lod === 4 && this.#cameraDistance() < CONFIG.lod.devicesBelow;
     const key = `${lod}:${near}`;
     if (!force && key === this.lodKey) return;
     const lodChanged = lod !== this.currentLod;
@@ -323,14 +323,14 @@ export class SceneView {
     this.building.update(lod, this.activeLevel, this.ghostLevels, this.cutaway);
     const floor = this.floorLayers.get(this.activeLevelId);
     if (floor) {
-      floor.group.visible = lod >= 2;
+      floor.group.visible = lod === 4;
       floor.setDetail(lod, { blenderShell: this.building.hasBlenderShell });
     }
     this.devices.group.visible = near;
     if (lodChanged || force) this.emit('lod', lod);
   }
 
-  /** Bật / tắt mặt cắt tầng đang xem ở LOD2–3 (tắt = thấy toàn bộ tòa nhà chi tiết) */
+  /** Bật / tắt mặt cắt tầng đang xem ở LOD4 (tắt = thấy toàn bộ tòa nhà chi tiết) */
   setCutaway(on) {
     this.cutaway = on;
     this.#applyLod(true);
@@ -341,7 +341,7 @@ export class SceneView {
     this.slotStates = states;
     for (const layer of this.floorLayers.values()) layer.applySlotStates(states);
     this.floorLayers.get(this.activeLevelId)?.highlightSlot(this.highlightSlotId, states);
-    if (this.currentLod >= 3) this.devices.show(this.activeLevelId, states);
+    if (this.currentLod >= 4) this.devices.show(this.activeLevelId, states);
   }
 
   highlightSlot(slotId) {
