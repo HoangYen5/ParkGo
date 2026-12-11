@@ -20,7 +20,7 @@ import { h } from './core/dom.js';
 
 /**
  * Khởi động:
- *  1. chọn nguồn dữ liệu (PostgREST / demo offline)
+ *  1. chọn nguồn dữ liệu (backend REST / demo offline)
  *  2. nạp mô hình Indoor GIS tĩnh → BuildingModel
  *  3. khởi tạo bản đồ 3D dùng chung + dịch vụ
  *  4. khôi phục đăng nhập nhân viên (nếu có) — người dân không cần đăng nhập

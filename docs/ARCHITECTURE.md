@@ -5,8 +5,8 @@
 ```mermaid
 flowchart LR
     U[Người dùng / Điều hành viên] --> W[Web app Vite + Three.js]
-    W -->|REST JSON| P[PostgREST]
-    P -->|schema api| D[(PostgreSQL + PostGIS)]
+    W -->|REST JSON /api| P[Backend Node + Express<br/>routes → controllers → services]
+    P -->|SQL có tham số, SET ROLE theo JWT| D[(PostgreSQL + PostGIS)]
     D --> N[Mạng node/edge 3D<br/>pgRouting hoặc Dijkstra PL/pgSQL]
     I[IoT: cảm biến, RFID, camera] -->|MQTT → HTTP| P
     B[Blender .blend] -->|export_lod.py| G[GLB LOD0/1/2]
@@ -17,7 +17,7 @@ flowchart LR
     G --> W
 ```
 
-- **Không có backend riêng**: nghiệp vụ nằm trong CSDL (PL/pgSQL), PostgREST tự sinh REST API từ schema `api`. Mọi ràng buộc (giữ chỗ, chống cấp trùng, topo) được bảo đảm ở một nơi.
+- **Kiến trúc 3 lớp**: Trình bày (`frontend/`) → Nghiệp vụ (`backend/`: Express nhận REST, xác thực JWT, kiểm tra input, phân quyền) → Dữ liệu (PostgreSQL/PostGIS). Quy tắc lõi (giữ chỗ, chống cấp trùng ô, tính phí, tìm đường) là hàm PL/pgSQL trong schema `api`/`ops`/`net` mà backend gọi — phân tích không gian chạy ngay trong CSDL, bảo đảm tính đúng khi nhiều xe vào cùng lúc.
 - **Một nguồn sự thật cho hình học**: `tools/layout/building-layout.mjs` → sinh cả seed SQL lẫn JSON cho frontend.
 - **Realtime**: trigger `ops.trg_slot_status_changed` ghi log + `pg_notify('slot_status')`; frontend poll `api.slot_states` mỗi 3 s (có thể thay bằng gateway WebSocket LISTEN kênh này).
 

@@ -1,23 +1,23 @@
 # Render Blueprint: Dashboard → New → Blueprint → chọn repo này → Apply.
-# Một web service Docker (gói free) chứa API + web; xem deploy/Dockerfile.
-# - Điền DATABASE_URL (Neon, role authenticator) + JWT_SECRET (= auth.settings.jwt_secret của DB đó)
-#   → dữ liệu lưu lâu dài, xem được bằng pgAdmin. Hướng dẫn: README mục "b3) CSDL trên Neon".
-# - Để trống DATABASE_URL → CSDL chạy trong container, nạp lại dữ liệu demo mỗi lần khởi động/ngủ dậy.
-# Gói free ngủ sau ~15 phút không có truy cập; lần mở đầu tiên khởi động lại ~1–2 phút.
+# Một web service Node: backend Express (lớp Nghiệp vụ) phục vụ /api và bản build frontend (lớp Trình bày).
+# CSDL (lớp Dữ liệu) nằm trên Neon — điền 2 biến bí mật khi Apply (xem README mục "Deploy"):
+#   DATABASE_URL = postgres://authenticator:<mật khẩu>@<host Neon không -pooler>/parkgo?sslmode=require
+#   JWT_SECRET   = SELECT jwt_secret FROM auth.settings;   (trên DB Neon)
+# Gói free ngủ sau ~15 phút không truy cập; lần mở đầu tiên chờ ~1 phút. Dữ liệu nằm ở Neon nên không mất.
 services:
   - type: web
     name: parkgo
-    runtime: docker
+    runtime: node
     plan: free
-    dockerfilePath: ./deploy/Dockerfile
-    dockerContext: .
-    healthCheckPath: /api/level_stats
+    buildCommand: npm ci --prefix frontend && npm run build --prefix frontend && npm ci --omit=dev --prefix backend
+    startCommand: node backend/src/server.js
+    healthCheckPath: /api/health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_URL
+        value: /api
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
         sync: false
-      - key: POSTGRES_PASSWORD
-        generateValue: true
-      - key: AUTHENTICATOR_PASSWORD
-        generateValue: true

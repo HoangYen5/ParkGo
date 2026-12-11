@@ -35,7 +35,7 @@ export function AppShell() {
         ? h('button.rail__item.rail__user', { type: 'button', title: `${auth.user.full_name} — bấm để đăng xuất`, onclick: logout },
           h('span.rail__avatar', auth.user.username[0].toUpperCase()), h('span', ROLE_META[auth.user.role].short), h('small', 'Đăng xuất'))
         : h('a.rail__item', { href: '#/login', dataset: { path: '/login' } }, icon('lock'), h('span', 'Quản lý')),
-      h('div.rail__mode', dataMode === 'api' ? 'PostGIS · PostgREST' : 'Demo offline'));
+      h('div.rail__mode', dataMode === 'api' ? 'PostGIS · REST API' : 'Demo offline'));
 
     render(tabbar, ROUTES.filter((r) => r.nav.includes('tab')).map((r) => link(r, 'tabbar__item')));
     setActive(activePath);

@@ -54,7 +54,7 @@ export default function MorePage() {
       h('section.card.account-card',
         h('h2', icon('database'), 'Nguồn dữ liệu'),
         h('p', dataMode === 'api'
-          ? `Đang kết nối PostgreSQL/PostGIS qua PostgREST (${CONFIG.apiUrl}).`
+          ? `Đang kết nối PostgreSQL/PostGIS qua REST API Express (${CONFIG.apiUrl}).`
           : 'Đang chạy chế độ demo offline: dữ liệu sinh từ cùng đặc tả với CSDL và engine nghiệp vụ trong trình duyệt.'),
         h('p.muted', `Cập nhật trạng thái mỗi ${CONFIG.pollMs / 1000}s · ${model.slots.length} ô đỗ · ${model.nodes.length} node · ${model.edges.length} cạnh`)));
   }

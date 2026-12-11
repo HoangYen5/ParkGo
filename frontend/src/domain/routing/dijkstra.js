@@ -74,7 +74,7 @@ export function dijkstra(model, source, targets, mode) {
 
 /**
  * Tìm đường tới đích gần nhất trong `targets`.
- * Kết quả có cùng hình dạng với api.route() của PostgREST.
+ * Kết quả có cùng hình dạng với api.route() của backend.
  */
 export function shortestPath(model, source, targets, mode) {
   const { dist, prev, reached } = dijkstra(model, source, targets, mode);

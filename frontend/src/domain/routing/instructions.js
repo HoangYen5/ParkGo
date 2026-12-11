@@ -2,7 +2,7 @@ import { edgeCost } from './costModel.js';
 
 /**
  * Sinh hướng dẫn từng bước (turn-by-turn) từ kết quả tìm đường.
- * Dùng chung cho kết quả của PostgREST (api.route) và Dijkstra cục bộ.
+ * Dùng chung cho kết quả của backend (api.route) và Dijkstra cục bộ.
  */
 
 const TURN_THRESHOLD_DEG = 35;

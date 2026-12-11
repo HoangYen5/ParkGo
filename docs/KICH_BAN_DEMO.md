@@ -7,12 +7,12 @@ Thời lượng gợi ý: 4–6 phút. Quay màn hình 1440×900 (hoặc cửa s
 ```powershell
 cd C:\Data\Projects\IE402\ParkGo
 .\db\reset-demo.ps1                  # dữ liệu demo về giờ hiện tại (xóa các lượt thử trước)
-.\tools\postgrest\start.ps1          # cửa sổ 1: API
+cd backend; npm start; cd ..         # cửa sổ 1: API (backend Express)
 cd frontend; npm run dev             # cửa sổ 2: web http://localhost:5173
 ```
 
 - Mở pgAdmin → DB `parkgo` → Query Tool, dán sẵn 2 câu ở bước 1 và bước 6.
-- Trên web: góc dưới thanh trái phải ghi **PostGIS · PostgREST** (không phải "Demo offline").
+- Trên web: góc dưới thanh trái phải ghi **PostGIS · REST API** (không phải "Demo offline").
 - Chạy thử một lượt trước khi quay; biển số đã dùng phải khác biển số quay thật.
 
 ## 1. Gửi xe (~45 s)

@@ -6,7 +6,7 @@ for f in /parkgo/sql/*.sql /parkgo/seed/*.sql; do
   psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f "$f"
 done
 
-# PostgREST đăng nhập bằng role "authenticator"; bí mật JWT phải trùng PGRST_JWT_SECRET
+# Backend Express đăng nhập bằng role "authenticator"; bí mật JWT phải trùng JWT_SECRET của backend
 psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   -v pw="$AUTHENTICATOR_PASSWORD" -v secret="$JWT_SECRET" <<'SQL'
 ALTER ROLE authenticator PASSWORD :'pw';
