@@ -65,6 +65,22 @@ Tạo file `frontend/.env` (xem `.env.example`) với dòng `VITE_API_URL=/api`,
 
 Render Dashboard → **New → Blueprint** → chọn repo → **Apply** (đọc `render.yaml`, build `deploy/Dockerfile`, tự sinh mật khẩu & JWT secret). Gói free: server ngủ sau ~15 phút không truy cập, lần mở đầu khởi động lại 1–2 phút và **CSDL nạp lại dữ liệu demo từ đầu** — mở trang vài phút trước khi demo.
 
+### b3) CSDL trên Neon (dữ liệu lưu lâu dài, mở bằng pgAdmin)
+
+1. Tạo project ở [neon.tech](https://neon.tech) (gói free). Trong *Connection details* lấy **Host** (bản *không* có `-pooler` — PostgREST cần LISTEN), user `neondb_owner` và mật khẩu.
+2. Nạp schema + dữ liệu từ máy bạn (PowerShell):
+   ```powershell
+   $env:PGPASSWORD = '<mật khẩu neondb_owner>'; $env:PGSSLMODE = 'require'
+   .\db\install.ps1 -DbHost <host Neon> -User neondb_owner -Database parkgo
+   psql -h <host Neon> -U neondb_owner -d parkgo -c "ALTER ROLE authenticator PASSWORD '<mật khẩu mới>'"
+   psql -h <host Neon> -U neondb_owner -d parkgo -tAc "SELECT jwt_secret FROM auth.settings"
+   ```
+3. Render → service `parkgo` → **Environment**:
+   - `DATABASE_URL` = `postgres://authenticator:<mật khẩu mới>@<host Neon>/parkgo?sslmode=require`
+   - `JWT_SECRET` = chuỗi vừa in ở bước 2
+   → **Save, rebuild and deploy**.
+4. pgAdmin → *Register Server* với host Neon, user `neondb_owner`, SSL mode *Require*. Thao tác trên web deploy sẽ thấy ngay trong DB này.
+
 ### c) Kiểm thử CSDL (không cần cài PostgreSQL)
 
 ```powershell

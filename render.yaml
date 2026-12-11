@@ -1,7 +1,9 @@
 # Render Blueprint: Dashboard → New → Blueprint → chọn repo này → Apply.
-# Một web service Docker (gói free) chứa CSDL + API + web; xem deploy/Dockerfile.
-# Lưu ý gói free: ngủ sau ~15 phút không có truy cập; lần mở đầu tiên khởi động lại ~1–2 phút
-# và CSDL nạp lại dữ liệu demo từ đầu (mọi thao tác trước đó bị xóa).
+# Một web service Docker (gói free) chứa API + web; xem deploy/Dockerfile.
+# - Điền DATABASE_URL (Neon, role authenticator) + JWT_SECRET (= auth.settings.jwt_secret của DB đó)
+#   → dữ liệu lưu lâu dài, xem được bằng pgAdmin. Hướng dẫn: README mục "b3) CSDL trên Neon".
+# - Để trống DATABASE_URL → CSDL chạy trong container, nạp lại dữ liệu demo mỗi lần khởi động/ngủ dậy.
+# Gói free ngủ sau ~15 phút không có truy cập; lần mở đầu tiên khởi động lại ~1–2 phút.
 services:
   - type: web
     name: parkgo
@@ -11,9 +13,11 @@ services:
     dockerContext: .
     healthCheckPath: /api/level_stats
     envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
       - key: POSTGRES_PASSWORD
         generateValue: true
       - key: AUTHENTICATOR_PASSWORD
-        generateValue: true
-      - key: JWT_SECRET
         generateValue: true
