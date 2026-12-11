@@ -4,14 +4,17 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { PALETTE } from '../three/palette.js';
 
 /**
- * Lớp tòa nhà với 3 mức chi tiết tách bạch:
+ * Lớp tòa nhà theo các mức LOD của CityGML:
  *
- *   LOD1 – Khối hộp   : hộp bao của tháp và khối đế (dựng từ CSDL), mặt phẳng, một màu.
- *   LOD2 – Hình dáng  : vỏ từng tầng xuất từ Blender (building_lod2.glb) tô một màu
- *                       như mô hình sa bàn — thấy hình khối, ban công, mái, lối xuống hầm.
- *   LOD3 – Chi tiết   : cùng vỏ đó với vật liệu gốc của Blender + building_detail.glb
- *                       (nội thất, thiết bị mái, thiết bị an toàn, vạch sơn) và cắt mở
- *                       tại tầng đang xem để nhìn thấy bên trong.
+ *   LOD1 – Khối       : đùn footprint thật của tháp (CSDL) theo chiều cao, mái phẳng.
+ *   LOD2 – Có mái     : vỏ từng tầng xuất từ Blender (building_lod2.glb) tô một màu
+ *                       như sa bàn — hình khối thật, mái, sân, lối xuống hầm.
+ *   LOD3 – Kiến trúc  : cùng vỏ đó với vật liệu gốc + building_detail.glb (ban công,
+ *                       chi tiết mặt ngoài, thiết bị mái) — nhìn từ ngoài, không cắt.
+ *   LOD4 – Nội thất   : như LOD3 nhưng cắt mở tại tầng đang xem để thấy không gian trong nhà
+ *                       (ô đỗ, phòng, tuyến đường do FloorLayer vẽ từ CSDL).
+ *
+ * Thiếu GLB → LOD2–4 dùng khối LOD1 làm vỏ (vẫn chạy được, chỉ kém chi tiết).
  *
  * Mô hình GLB đã được khớp sẵn về hệ toạ độ CSDL bởi tools/blender/export_web.py;
  * ở đây chỉ dời gốc về tâm bản đồ (projection.center).
@@ -48,13 +51,11 @@ export class BuildingLayer {
     this.clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
 
     this.#buildGround();
-    this.lod1 = this.#buildBlocks();
+    this.lod1 = this.#buildBlock();
     this.lod2 = new THREE.Group();
     this.lod2.name = 'lod2-shape';
     this.lod3 = new THREE.Group();
     this.lod3.name = 'lod3-detail';
-    this.fallback = this.#buildExtrudedShape(); // khi chưa / không nạp được GLB
-    this.lod2.add(this.fallback);
     this.#buildSlabs();
     this.group.add(this.lod1, this.lod2, this.lod3);
     this.#loadShape();
@@ -93,39 +94,14 @@ export class BuildingLayer {
     this.group.add(ground);
   }
 
-  /** LOD1 — khối hộp: hộp bao (AABB) của tháp và khối đế */
-  #buildBlocks() {
+  /** LOD1 — khối (CityGML): đùn footprint thật của tháp tới đỉnh mái, mái phẳng, viền cạnh */
+  #buildBlock() {
     const g = new THREE.Group();
-    g.name = 'lod1-blocks';
-    const box = (poly, z0, z1, color) => {
-      const xs = poly.map((p) => p[0]);
-      const ys = poly.map((p) => p[1]);
-      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-      const geo = new THREE.BoxGeometry(x1 - x0, z1 - z0, y1 - y0);
-      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }));
-      mesh.position.copy(this.proj.toVec3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
-      mesh.castShadow = true;
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x4a463f }));
-      edges.position.copy(mesh.position);
-      g.add(mesh, edges);
-    };
-    const { building } = this.model;
-    box(building.footprint, 0, this.#towerTop, 0xd6d1c6);
-    box(building.podium, this.#basementBottom, 0, 0x8e877a);
-    return g;
-  }
-
-  /** Dự phòng LOD2 khi chưa có GLB: đùn footprint thật + vạch tầng */
-  #buildExtrudedShape() {
-    const g = new THREE.Group();
-    const { building, levels } = this.model;
-    g.add(new THREE.Mesh(this.#extrude(building.footprint, this.#towerTop, 0), CLAY));
-    const bandMat = new THREE.LineBasicMaterial({ color: PALETTE.wallEdge, transparent: true, opacity: 0.45 });
-    for (const l of levels.filter((x) => x.elevation > 0)) {
-      const pts = building.footprint.map(([x, y]) => this.proj.toVec3(x, y, l.elevation));
-      pts.push(pts[0]);
-      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), bandMat));
-    }
+    g.name = 'lod1-block';
+    const geo = this.#extrude(this.model.building.footprint, this.#towerTop, 0);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd6d1c6, roughness: 0.85, flatShading: true }));
+    mesh.castShadow = true;
+    g.add(mesh, new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: 0x4a463f })));
     return g;
   }
 
@@ -165,7 +141,6 @@ export class BuildingLayer {
         o.receiveShadow = true;
         for (const m of [].concat(o.material)) this.#prepareDetailMaterial(m);
       });
-      this.fallback.removeFromParent();
       this.lod2.add(clay);
       this.lod3.add(scene);
       this.status.lod2 = 'ready';
@@ -177,7 +152,7 @@ export class BuildingLayer {
     if (this.lod >= 3) this.#loadDetail();
   }
 
-  /** Chi tiết LOD3 nạp lười: chỉ khi người dùng lần đầu tới LOD3 */
+  /** Chi tiết (ban công, thiết bị, nội thất) nạp lười: chỉ khi người dùng lần đầu tới LOD3 */
   async #loadDetail() {
     if (this.status.detail !== 'idle') return;
     this.status.detail = 'loading';
@@ -216,26 +191,27 @@ export class BuildingLayer {
 
   /* ------------------------------ cập nhật hiển thị -------------------------- */
   /**
-   * @param {number} lod           1 | 2 | 3
+   * @param {number} lod           1 | 2 | 3 | 4
    * @param {object} activeLevel   tầng đang xem
    * @param {Set<string>} ghosts   tầng mà tuyến đường đi qua
-   * @param {boolean} cutaway      cắt mở tầng đang xem (LOD3)
+   * @param {boolean} cutaway      cắt mở tầng đang xem (LOD4)
    */
   update(lod, activeLevel, ghosts = new Set(), cutaway = true) {
     this.lod = lod;
     this.activeLevel = activeLevel;
-    this.lod1.visible = lod === 1;
-    this.lod2.visible = lod === 2 || (lod === 3 && this.status.lod2 !== 'ready');
-    this.lod3.visible = lod === 3;
-    if (lod === 3) this.#loadDetail();
+    const shell = this.status.lod2 === 'ready';
+    this.lod1.visible = lod === 1 || !shell; // thiếu GLB: khối LOD1 làm vỏ cho mọi mức
+    this.lod2.visible = shell && lod === 2;
+    this.lod3.visible = shell && lod >= 3;
+    if (lod >= 3) this.#loadDetail();
 
-    // Mặt cắt ngang tầng đang xem: bỏ mọi thứ phía trên → thấy nội thất, ô đỗ, tuyến đường
-    const clipY = lod === 3 && cutaway ? activeLevel.elevation + Math.min(CUT_ABOVE_FLOOR, activeLevel.height - 0.2) : 1e6;
-    this.clipPlane.constant = clipY;
+    // LOD4: mặt cắt ngang tầng đang xem, bỏ mọi thứ phía trên → thấy nội thất, ô đỗ, tuyến đường
+    const interior = lod === 4 && cutaway;
+    this.clipPlane.constant = interior ? activeLevel.elevation + Math.min(CUT_ABOVE_FLOOR, activeLevel.height - 0.2) : 1e6;
 
     for (const [id, slab] of this.slabs) {
       const level = this.model.levelById.get(id);
-      slab.visible = lod === 3 && cutaway && ghosts.has(id) && level.ordinal > activeLevel.ordinal;
+      slab.visible = interior && ghosts.has(id) && level.ordinal > activeLevel.ordinal;
     }
   }
 
