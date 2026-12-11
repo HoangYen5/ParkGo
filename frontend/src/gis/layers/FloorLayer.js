@@ -8,7 +8,7 @@ const WALLED = new Set(['UNIT', 'COMMERCIAL', 'CORE', 'ELEVATOR', 'STAIR']);
 const textureLoader = new THREE.TextureLoader();
 
 /**
- * Nội dung trong nhà của một tầng (chỉ hiện ở LOD3):
+ * Nội dung trong nhà của một tầng (chỉ hiện ở LOD4):
  *   - ô đỗ + xe theo trạng thái thời gian thực, nhãn thang máy / cổng / lối thoát
  *   - không gian (phòng, lõi thang) để chọn và tô sáng
  *   - sàn phủ ảnh mặt bằng + tường đùn: chỉ dùng khi KHÔNG có vỏ tầng Blender
@@ -108,7 +108,7 @@ export class FloorLayer {
   /** @param {number} lod  LOD hiện hành; @param {{blenderShell:boolean}} opts */
   setDetail(lod, { blenderShell = false } = {}) {
     this.blenderShell = blenderShell;
-    this.detail.visible = lod >= 3;
+    this.detail.visible = lod >= 4;
     this.floorMesh.visible = !blenderShell;
     this.slabMesh.visible = !blenderShell;
     this.wallEdges.forEach((e) => { e.visible = !blenderShell; });

@@ -4,11 +4,12 @@ import { getMap } from '../../gis/mapHost.js';
 
 export const LOD_OPTIONS = [
   { id: 'AUTO', label: 'Tự động', hint: 'Theo độ cao camera so với mặt đất' },
-  { id: 3, label: 'LOD3 · Chi tiết', hint: 'Camera 0–100 m: vật liệu, nội thất, trong nhà' },
-  { id: 2, label: 'LOD2 · Hình dáng', hint: 'Camera 100–250 m: hình khối tòa nhà' },
-  { id: 1, label: 'LOD1 · Khối hộp', hint: 'Camera trên 250 m: hộp bao tháp + khối đế' },
+  { id: 4, label: 'LOD4 · Nội thất', hint: 'Camera 0–100 m: cắt mở tầng, ô đỗ, tuyến đường' },
+  { id: 3, label: 'LOD3 · Kiến trúc', hint: 'Camera 100–180 m: vật liệu, ban công, chi tiết mặt ngoài' },
+  { id: 2, label: 'LOD2 · Có mái', hint: 'Camera 180–300 m: hình khối, mái (một màu)' },
+  { id: 1, label: 'LOD1 · Khối', hint: 'Camera trên 300 m: đùn footprint, mái phẳng' },
 ];
-export const LOD_NAMES = { 1: 'LOD1 Khối hộp', 2: 'LOD2 Hình dáng', 3: 'LOD3 Chi tiết' };
+export const LOD_NAMES = { 1: 'LOD1 Khối', 2: 'LOD2 Có mái', 3: 'LOD3 Kiến trúc', 4: 'LOD4 Nội thất' };
 
 /**
  * Cụm điều khiển nổi: 2D/3D, la bàn, LOD, mạng chỉ đường, căn giữa.

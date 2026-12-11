@@ -1,6 +1,6 @@
 {
   "source": "bcons-green-topaz-detailed.blend",
-  "blender": "5.3.0",
+  "blender": "5.1.2",
   "frames": {
     "tower": {
       "blender": [
@@ -50,7 +50,7 @@
   "files": {
     "building_lod2.glb": {
       "faces": 54792,
-      "bytes": 531356,
+      "bytes": 545776,
       "nodes": [
         "LOD2_Tang_02___Can_ho",
         "LOD2_Tang_03___Can_ho",
@@ -72,8 +72,8 @@
       ]
     },
     "building_detail.glb": {
-      "faces": 216223,
-      "bytes": 2263464,
+      "faces": 216342,
+      "bytes": 1966900,
       "nodes": [
         "LOD3_Tang_02_13___Chi_tiet_kien_truc",
         "LOD3_Tang_02___Can_ho_mau_Kenney_CC0",

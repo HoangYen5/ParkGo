@@ -18,13 +18,14 @@ export const CONFIG = Object.freeze({
   holdMinutes: 15,
 
   /**
-   * Ngưỡng LOD theo ĐỘ CAO CAMERA so với mặt đất (m). Tòa nhà cao ~45 m, khối đế 105 × 66 m:
-   *   0–100 m   LOD3 chi tiết   — nhìn rõ từng tầng, nội thất, ô đỗ
-   *   100–250 m LOD2 hình dáng  — cả tòa nhà lọt khung hình, đọc được hình khối, mái, sân
-   *   > 250 m   LOD1 khối hộp   — nhìn tổng thể khu đất / bản đồ khu vực
+   * Ngưỡng LOD (theo CityGML) theo ĐỘ CAO CAMERA so với mặt đất (m). Tòa nhà cao ~45 m, khối đế 105 × 66 m:
+   *   0–100 m   LOD4 nội thất   — cắt mở tầng đang xem: ô đỗ, phòng, tuyến đường
+   *   100–180 m LOD3 kiến trúc  — vật liệu thật, ban công, chi tiết mặt ngoài
+   *   180–300 m LOD2 có mái     — hình khối, mái, sân (một màu)
+   *   > 300 m   LOD1 khối       — đùn footprint, mái phẳng
    * devicesBelow: thiết bị IoT chỉ hiện khi camera gần điểm nhìn hơn (khoảng cách, m).
    */
-  lod: { detailBelow: 100, shapeBelow: 250, hysteresis: 8, devicesBelow: 60 },
+  lod: { interiorBelow: 100, detailBelow: 180, shapeBelow: 300, hysteresis: 8, devicesBelow: 60 },
 
   hotline: { sos: '114', management: '0274 3 888 999' },
 });

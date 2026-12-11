@@ -29,7 +29,7 @@ export const appStore = createStore({
   /** Bản đồ */
   activeLevel: 'B2',
   viewMode: '3D',          // '3D' | '2D'
-  lodMode: 'AUTO',         // 'AUTO' | 1 (khối hộp) | 2 (hình dáng) | 3 (chi tiết)
+  lodMode: 'AUTO',         // 'AUTO' | 1 (khối) | 2 (có mái) | 3 (kiến trúc) | 4 (nội thất)
   selectedSlotId: null,
 
   emergency: false,
