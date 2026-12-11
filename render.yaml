@@ -1,0 +1,19 @@
+# Render Blueprint: Dashboard → New → Blueprint → chọn repo này → Apply.
+# Một web service Docker (gói free) chứa CSDL + API + web; xem deploy/Dockerfile.
+# Lưu ý gói free: ngủ sau ~15 phút không có truy cập; lần mở đầu tiên khởi động lại ~1–2 phút
+# và CSDL nạp lại dữ liệu demo từ đầu (mọi thao tác trước đó bị xóa).
+services:
+  - type: web
+    name: parkgo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/level_stats
+    envVars:
+      - key: POSTGRES_PASSWORD
+        generateValue: true
+      - key: AUTHENTICATOR_PASSWORD
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
