@@ -82,7 +82,7 @@ cd ..\frontend; npm run dev # cửa sổ 2: web http://localhost:5173 (frontend/
    psql -h <host Neon> -U neondb_owner -d parkgo -tAc "SELECT jwt_secret FROM auth.settings"
    ```
 2. **Render** → **New → Blueprint** → chọn repo → **Apply** (đọc `render.yaml`: một web service Node build frontend rồi chạy `backend/src/server.js`, phục vụ cả web lẫn `/api`). Điền:
-   - `DATABASE_URL` = `postgres://authenticator:<mật khẩu mới>@<host Neon>/parkgo?sslmode=require`
+   - `DATABASE_URL` = `postgres://authenticator:<mật khẩu mới>@<host Neon>/parkgo?sslmode=verify-full`
    - `JWT_SECRET` = chuỗi in ở bước 1
 3. **pgAdmin** → *Register Server*: host Neon, DB `parkgo`, user `neondb_owner`, SSL mode *Require*. Thao tác trên web deploy thấy ngay trong DB; tab **Logs** của Render hiện từng request `POST /api/tickets 201`.
 

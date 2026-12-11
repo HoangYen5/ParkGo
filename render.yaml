@@ -1,7 +1,7 @@
 # Render Blueprint: Dashboard → New → Blueprint → chọn repo này → Apply.
 # Một web service Node: backend Express (lớp Nghiệp vụ) phục vụ /api và bản build frontend (lớp Trình bày).
 # CSDL (lớp Dữ liệu) nằm trên Neon — điền 2 biến bí mật khi Apply (xem README mục "Deploy"):
-#   DATABASE_URL = postgres://authenticator:<mật khẩu>@<host Neon không -pooler>/parkgo?sslmode=require
+#   DATABASE_URL = postgres://authenticator:<mật khẩu>@<host Neon không -pooler>/parkgo?sslmode=verify-full
 #   JWT_SECRET   = SELECT jwt_secret FROM auth.settings;   (trên DB Neon)
 # Gói free ngủ sau ~15 phút không truy cập; lần mở đầu tiên chờ ~1 phút. Dữ liệu nằm ở Neon nên không mất.
 services:
