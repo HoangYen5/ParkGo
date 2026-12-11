@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>ParkGo 3D — Tài liệu API (PostgREST)</title>
+  <!-- shortcut: Swagger UI tải từ CDN, cần Internet; muốn chạy offline thì cài swagger-ui-dist và trỏ về node_modules -->
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    // Đặc tả OpenAPI do PostgREST tự sinh từ schema `api` (qua proxy /api của Vite)
+    SwaggerUIBundle({ url: '/api/', dom_id: '#swagger-ui', docExpansion: 'list', tryItOutEnabled: false });
+  </script>
+</body>
+</html>

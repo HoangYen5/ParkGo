@@ -82,5 +82,6 @@ export function createPostgrestAdapter(baseUrl) {
     createStaff: ({ username, password, fullName, role }) => rpc('create_staff', { username, password, full_name: fullName, role }),
     updateStaff: ({ username, fullName = null, role = null, active = null }) => rpc('update_staff', { username, full_name: fullName, role, active }),
     resetStaffPassword: ({ username, password }) => rpc('reset_staff_password', { username, password }),
+    saveSpaceEdits: ({ edits, deletions }) => rpc('save_space_edits', { edits, deletions }),
   };
 }

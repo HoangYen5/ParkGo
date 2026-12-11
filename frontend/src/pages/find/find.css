@@ -164,6 +164,12 @@
   border-top: 1px solid var(--c-border);
 }
 
+/* Nút trong grid mặc định không co (min-width: auto) → tràn màn hình hẹp */
+.find-actions .btn {
+  min-width: 0;
+  padding-inline: 12px;
+}
+
 @media (min-width: 901px) {
   .find-actions {
     position: absolute;
