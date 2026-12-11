@@ -49,7 +49,8 @@ export class SceneView {
   /* ---------------------------- khởi tạo ------------------------------ */
   #initRenderer() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // GPU tích hợp: tô điểm ảnh là nút cổ chai
+    this.pixelRatio = Math.min(window.devicePixelRatio, 1.5); // GPU tích hợp: tô điểm ảnh là nút cổ chai
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // AgX = tone mapping mặc định của Blender → màu vật liệu gần với khung nhìn Blender
     this.renderer.toneMapping = THREE.AgXToneMapping;
@@ -100,12 +101,28 @@ export class SceneView {
     c.maxPolarAngle = Math.PI * 0.47;
     c.minDistance = 12;
     c.maxDistance = 900;
+    c.addEventListener('end', () => this.#setLowRes(false));
     c.addEventListener('start', () => {
+      this.#setLowRes(true);
       this.tween = null;
       // Người dùng tự kéo bản đồ khi đang dẫn đường → tạm thôi bám theo
       if (this.follow && !this.follow.paused) { this.follow.paused = true; this.emit('followchange', false); }
     });
     return c;
+  }
+
+  /** Người dùng kéo / cuộn → vẽ ở ~70% độ phân giải cho mượt; thả tay 0,3 s thì nét lại (đuôi quán tính đã chậm) */
+  #setLowRes(on) {
+    clearTimeout(this.settleTimer);
+    if (on) {
+      if (!this.lowRes) this.renderer.setPixelRatio(this.pixelRatio * 0.7);
+      this.lowRes = true;
+      return;
+    }
+    this.settleTimer = setTimeout(() => {
+      this.lowRes = false;
+      this.renderer.setPixelRatio(this.pixelRatio);
+    }, 300);
   }
 
   #initLayers() {
