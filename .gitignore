@@ -5,3 +5,5 @@ dist/
 frontend/public/models/*.glb
 tools/postgrest/postgrest.exe
 tools/postgrest/postgrest.conf
+.neon
+.env.local
