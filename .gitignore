@@ -3,3 +3,5 @@ dist/
 .env
 *.log
 frontend/public/models/*.glb
+tools/postgrest/postgrest.exe
+tools/postgrest/postgrest.conf
