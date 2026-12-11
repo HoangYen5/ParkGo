@@ -53,6 +53,17 @@ docker compose up -d
 
 Tạo file `frontend/.env` (xem `.env.example`) với dòng `VITE_API_URL=/api`, rồi `npm run dev`. Vite proxy `/api` → PostgREST `http://localhost:3000`. Không có Docker: cài PostgreSQL + PostGIS rồi chạy `.\db\install.ps1` và khởi động PostgREST với `db-schemas=api`, `db-anon-role=web_anon`.
 
+**PostgREST trên Windows không Docker:** đặt `postgrest.exe` (bản windows-x86-64 trên GitHub releases) và `postgrest.conf` vào `tools/postgrest/` (cả hai bị `.gitignore` vì chứa bí mật), rồi chạy `.\tools\postgrest\start.ps1`. `jwt-secret` trong conf phải trùng `SELECT jwt_secret FROM auth.settings`.
+
+- **Tài liệu API (Swagger):** http://localhost:5173/swagger.html — PostgREST tự sinh từ schema `api`.
+- **Làm mới dữ liệu demo về giờ hiện tại:** `.\db\reset-demo.ps1` (xóa xe/phiên/nhật ký rồi seed lại).
+- **CSDL đã cài từ trước:** chạy các file trong `db/migrations/` (pgAdmin hoặc `psql -f`) để nhận bản sửa mới; bản cài mới từ `db/sql/*` đã có sẵn.
+- **Kịch bản quay demo:** [docs/KICH_BAN_DEMO.md](docs/KICH_BAN_DEMO.md).
+
+### b2) Deploy lên Render (một container: PostGIS + PostgREST + web)
+
+Render Dashboard → **New → Blueprint** → chọn repo → **Apply** (đọc `render.yaml`, build `deploy/Dockerfile`, tự sinh mật khẩu & JWT secret). Gói free: server ngủ sau ~15 phút không truy cập, lần mở đầu khởi động lại 1–2 phút và **CSDL nạp lại dữ liệu demo từ đầu** — mở trang vài phút trước khi demo.
+
 ### c) Kiểm thử CSDL (không cần cài PostgreSQL)
 
 ```powershell
