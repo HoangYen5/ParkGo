@@ -16,7 +16,8 @@ Database/
 │   │   ├── 03_operations.sql   IoT (LOD3), xe, phiên gửi xe, nhật ký, khóa khu vực
 │   │   ├── 04_parking_logic.sql Nghiệp vụ 8 bước: cấp chỗ, giữ chỗ, cảm biến, xe ra, trả chỗ
 │   │   ├── 05_api.sql          Lớp API cho PostgREST: nhóm công khai / vận hành / quản trị
-│   │   └── 06_security.sql     Tài khoản nhân viên, đăng nhập JWT, GRANT theo vai trò
+│   │   ├── 06_security.sql     Tài khoản nhân viên, đăng nhập JWT, GRANT theo vai trò
+│   │   └── 07_baocao.sql       View tiếng Việt (WGS84) cho pgAdmin/QGIS: baocao.tong_quan, lod*, chi_duong…
 │   ├── seed/
 │   │   ├── 10_seed_building.sql  (SINH TỰ ĐỘNG) hình học tòa nhà, ô đỗ, mạng, thiết bị
 │   │   ├── 20_seed_demo_ops.sql  xe cư dân / vãng lai & phiên gửi xe mẫu, lịch sử 24h
@@ -70,7 +71,7 @@ Render Dashboard → **New → Blueprint** → chọn repo → **Apply** (đọc
 cd tools; npm install; npm run test:db
 ```
 
-19 kịch bản, gồm nghiệp vụ (topo mạng, ưu tiên ô EV, 3 xe vào không trùng ô, cảm biến, tính phí, chỉ đường, sơ tán, khóa khu vực) và **phân quyền** (khách vãng lai gửi xe chỉ bằng biển số, cư dân bắt buộc họ tên/SĐT/căn hộ, mã vé, người dân không đọc được nhật ký/bảng gốc, JWT hợp lệ, vận hành không quản lý được tài khoản, tài khoản bị khóa không đăng nhập được).
+23 kịch bản, gồm nghiệp vụ (topo mạng, ưu tiên ô EV, 3 xe vào không trùng ô, cảm biến, tính phí, chỉ đường, sơ tán, khóa khu vực) và **phân quyền** (khách vãng lai gửi xe chỉ bằng biển số, cư dân bắt buộc họ tên/SĐT/căn hộ, mã vé, người dân không đọc được nhật ký/bảng gốc, JWT hợp lệ, vận hành không quản lý được tài khoản, tài khoản bị khóa không đăng nhập được).
 
 ### d) Sửa mặt bằng → sinh lại dữ liệu
 
