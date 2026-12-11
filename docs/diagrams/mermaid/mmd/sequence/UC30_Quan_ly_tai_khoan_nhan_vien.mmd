@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor admin as Quản trị viên
+  participant fe as Giao diện web (AdminPage (UsersView))
+  participant pg as PostgREST (schema api)
+  participant auth as Xác thực api.login / auth.*
+  participant db as Bảng CSDL PostGIS
+  admin->>fe: mở tab Người dùng
+  fe->>pg: POST /rpc/staff_users + Bearer
+  pg->>auth: SET ROLE gis_admin · api.staff_users()
+  auth->>db: SELECT username, full_name, role, active, last_login_at
+  pg-->>fe: 200 danh sách
+  alt tạo mới
+    admin->>fe: nhập username, họ tên, vai trò, mật khẩu
+    fe->>pg: POST /rpc/create_staff {…}
+    pg->>auth: api.create_staff(): hash_password (bcrypt)
+    auth->>db: INSERT auth.staff_user
+  else sửa
+    fe->>pg: POST /rpc/update_staff {username, full_name?, role?, active?}
+    pg->>auth: api.update_staff(): chặn tự khóa / tự hạ quyền
+    auth->>db: UPDATE auth.staff_user
+  end
+  pg-->>fe: 200 (hoặc 400 nếu vi phạm ràng buộc)
+  fe-->>admin: làm mới danh sách

@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n1((" "))
+    n2("Lấy loại xe của phiên, giờ vào entered_at, giờ ra now()")
+    n3("Số phút = làm tròn lên (giờ ra − giờ vào)")
+    n4("Đọc ops.tariff theo loại xe")
+    n5{"Số phút ≤ free_minutes?"}
+    n6("Phí = 0")
+    n7("Số block = ceil(phút / block_minutes)")
+    n8("Phí = first_block_vnd + (block − 1) × next_block_vnd")
+    n9("Ghi fee_vnd vào phiên")
+    n10(((" ")))
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 -->|"Có"| n6
+  n5 -->|"Không"| n7
+  n7 --> n8
+  n8 --> n9
+  n9 --> n10
+  n6 --> n9
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n10 startEnd
+  style L_sys fill:#fff2cc,stroke:#d6b656

@@ -45,7 +45,19 @@ export function createRoutingService(ds, getModel) {
     return composeJourney([{ mode: 'EVACUATION', raw, plan: buildInstructions(getModel(), raw) }], {});
   }
 
-  return { route, sessionJourney, walkToCar, evacuation };
+  /**
+   * Tìm lại đường khi người dùng đi lệch: từ node gần vị trí hiện tại tới đích của chặng đang đi,
+   * giữ nguyên các chặng sau.
+   */
+  async function reroute(journey, legIndex, fromNodeId) {
+    const leg = journey.legs[legIndex];
+    const target = leg.plan.points.at(-1).nodeId;
+    const fresh = { mode: leg.mode, ...(await route(fromNodeId, [target], leg.mode)) };
+    const { slotId, destination, toCar } = journey;
+    return composeJourney([fresh, ...journey.legs.slice(legIndex + 1)], { slotId, destination, toCar });
+  }
+
+  return { route, sessionJourney, walkToCar, evacuation, reroute };
 }
 
 /** Ghép các chặng thành một danh sách bước liên tục */

@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  actor staff as Nhân viên vận hành
+  participant fe as Giao diện web (DashboardPage)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  participant barrier as «device» Barrier / bảng LED
+  staff->>fe: chọn phiên / nhập biển số, cổng G2
+  fe->>pg: POST /rpc/vehicle_exit_by_plate {plate, gate} + Bearer
+  pg->>ops: ops.vehicle_exit_by_plate()
+  ops->>db: active_session_of_plate(plate)
+  alt có phiên
+    ops->>ops: complete_session(): calc_fee
+    ops->>db: phiên COMPLETED, ô FREE (log EXIT)
+    pg-->>fe: 200 {fee_vnd}
+    fe->>barrier: mở barrier
+    fe-->>staff: hiện phí
+  else không có phiên
+    ops-->>pg: RAISE P0002
+    pg-->>fe: 404
+    fe-->>staff: báo không có xe
+  end

@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (MyCarPage)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  user->>fe: bấm “Hủy giữ chỗ”, xác nhận
+  fe->>pg: POST /rpc/cancel_my_reservation {plate, ticket}
+  pg->>api: api.cancel_my_reservation()
+  api->>ops: session_by_ticket() → cancel_reservation(session)
+  ops->>db: UPDATE parking_session SET status = 'CANCELLED' WHERE status = 'RESERVED'
+  alt phiên đang RESERVED
+    ops->>db: ô RESERVED → FREE (trigger: log USER_CANCEL + pg_notify)
+    api-->>pg: JSON phiên CANCELLED
+    pg-->>fe: 200
+    fe->>fe: xóa vé khỏi localStorage
+    fe-->>user: báo đã hủy
+  else đã đỗ / đã đóng / sai vé
+    api-->>pg: không đổi (đã đỗ) hoặc RAISE 28000 (sai vé)
+    pg-->>fe: phiên hiện tại / 403
+    fe-->>user: báo không thể hủy
+  end

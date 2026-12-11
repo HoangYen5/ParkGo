@@ -1,0 +1,40 @@
+flowchart TB
+  subgraph L_user["Người gửi xe"]
+    direction TB
+    n1((" "))
+    n2("Mở trang Bản đồ (/map)")
+    n6("Chọn tầng, bật cắt tầng hoặc chuyển 2D / 3D")
+    n8{"Bấm vào một ô / phòng?"}
+    n11{"Rời trang?"}
+    n12(((" ")))
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("Gọi api.building_model() tải mô hình tòa nhà")
+    n5("Dựng cảnh 3D (Three.js); chọn LOD0–LOD3 theo khoảng cách camera")
+    n7("Hiện tầng đã chọn, làm mờ các tầng khác (cutaway)")
+    n9("Hiện thông tin: mã, loại, trạng thái ô / tên phòng")
+    n10("Mỗi 3 giây: GET /slot_states, tô màu ô theo trạng thái")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("Tổng hợp JSON: tòa nhà, tầng, không gian, ô đỗ, node / cạnh, thiết bị, mức LOD")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7
+  n7 --> n8
+  n8 -->|"Có"| n9
+  n8 -->|"Không"| n10
+  n10 --> n11
+  n11 -->|"Có"| n12
+  n9 --> n10
+  n11 -->|"Không"| n6
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n12 startEnd
+  style L_user fill:#dae8fc,stroke:#6c8ebf
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

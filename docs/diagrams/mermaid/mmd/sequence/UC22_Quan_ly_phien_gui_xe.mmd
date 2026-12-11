@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  actor staff as Nhân viên vận hành
+  participant fe as Giao diện web (DashboardPage)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant db as Bảng CSDL PostGIS
+  staff->>fe: nhập biển số cần tìm
+  fe->>pg: GET /sessions?plate=ilike.*…*&limit=60 + Bearer
+  pg->>api: SET ROLE operator · SELECT api.sessions
+  api->>db: parking_session JOIN vehicle (chủ xe, SĐT, căn hộ)
+  db-->>api: bản ghi
+  pg-->>fe: 200 danh sách phiên
+  fe-->>staff: bảng phiên
+  alt chọn Cho xe ra
+    fe->>pg: POST /rpc/vehicle_exit_by_plate (UC26)
+  else chọn Hủy giữ chỗ
+    fe->>pg: POST /rpc/cancel_reservation (UC27)
+  end
+  pg-->>fe: 200
+  fe->>fe: làm mới danh sách

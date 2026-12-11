@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (FindSpotPage / TicketCard)
+  participant pg as PostgREST (schema api)
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  fe->>pg: POST /rpc/check_in {…}
+  pg->>ops: check_in() → allocate_slot()
+  ops->>ops: gen_ticket(): gen_random_bytes(6) → 6 ký tự
+  ops->>db: INSERT parking_session (ticket_code)
+  alt mã không trùng
+    ops-->>pg: session_id
+    pg-->>fe: 200 {ticket_code, slot_id, reservation_expires_at}
+    fe->>fe: lưu vé localStorage
+    fe-->>user: hiện thẻ vé (biển số + mã vé)
+  else trùng mã đang hoạt động — rất hiếm
+    db-->>ops: unique_violation
+    pg-->>fe: 409
+    fe-->>user: báo lỗi, giữ chỗ lại
+  end

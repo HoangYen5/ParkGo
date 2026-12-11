@@ -1,0 +1,42 @@
+flowchart TB
+  subgraph L_res["Cư dân"]
+    direction TB
+    n1((" "))
+    n2("Chọn loại chủ xe: Cư dân tòa nhà")
+    n4("Nhập họ tên, SĐT, chọn căn hộ")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("Hiện thêm các ô: họ tên, số điện thoại, căn hộ")
+    n5{"Đủ và đúng định dạng?"}
+    n6("Đánh dấu trường thiếu / sai")
+    n7("Gửi kèm check_in (owner_kind = RESIDENT)")
+    n10("Báo lỗi 22023 từ máy chủ")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n8("Kiểm tra lại: họ tên, SĐT ^[0-9+ .-]{9,15}$, căn hộ là không gian UNIT")
+    n9{"Hợp lệ?"}
+    n11("Lưu / cập nhật ops.vehicle (RESIDENT, chủ xe, căn hộ)")
+    n12("Điểm đến mặc định = căn hộ → ưu tiên ô gần thang máy về căn hộ")
+    n13(((" ")))
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 -->|"Không"| n6
+  n5 -->|"Có"| n7
+  n7 --> n8
+  n8 --> n9
+  n9 -->|"Không"| n10
+  n9 -->|"Có"| n11
+  n11 --> n12
+  n12 --> n13
+  n6 --> n4
+  n10 --> n4
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n13 startEnd
+  style L_res fill:#d5e8d4,stroke:#82b366
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

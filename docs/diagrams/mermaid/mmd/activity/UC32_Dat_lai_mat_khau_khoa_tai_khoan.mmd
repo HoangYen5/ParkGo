@@ -1,0 +1,35 @@
+flowchart TB
+  subgraph L_admin["Quản trị viên"]
+    direction TB
+    n1((" "))
+    n2("Chọn tài khoản trong danh sách")
+    n3{"Thao tác?"}
+    n6("Nhập mật khẩu mới (≥ 8 ký tự)")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n4("update_staff(active = !active)")
+    n7("reset_staff_password(username, password)")
+    n9("Báo thành công, làm mới danh sách")
+    n10(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n5("Chặn tự khóa chính mình; cập nhật active")
+    n8("hash_password (bcrypt) → cập nhật password_hash")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 -->|"Khóa / mở"| n4
+  n4 --> n5
+  n3 -->|"Đặt lại mật khẩu"| n6
+  n6 --> n7
+  n7 --> n8
+  n8 --> n9
+  n9 --> n10
+  n5 --> n9
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n10 startEnd
+  style L_admin fill:#f8cecc,stroke:#b85450
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656

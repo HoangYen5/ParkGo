@@ -17,7 +17,7 @@ Database/
 │   │   ├── 04_parking_logic.sql Nghiệp vụ 8 bước: cấp chỗ, giữ chỗ, cảm biến, xe ra, trả chỗ
 │   │   ├── 05_api.sql          Lớp API cho PostgREST: nhóm công khai / vận hành / quản trị
 │   │   ├── 06_security.sql     Tài khoản nhân viên, đăng nhập JWT, GRANT theo vai trò
-│   │   └── 07_baocao.sql       View tiếng Việt (WGS84) cho pgAdmin/QGIS: baocao.tong_quan, lod*, chi_duong…
+│   │   └── 07_reporting.sql    View tiếng Việt (WGS84) cho pgAdmin/QGIS: baocao.tong_quan, lod*, chi_duong…
 │   ├── seed/
 │   │   ├── 10_seed_building.sql  (SINH TỰ ĐỘNG) hình học tòa nhà, ô đỗ, mạng, thiết bị
 │   │   ├── 20_seed_demo_ops.sql  xe cư dân / vãng lai & phiên gửi xe mẫu, lịch sử 24h
@@ -30,7 +30,8 @@ Database/
 │   ├── layout/building-layout.mjs  số hóa mặt bằng từ Floor_Pic (toạ độ pixel)
 │   ├── generate-seed.mjs       sinh seed SQL + building.json từ cùng một đặc tả
 │   ├── test-db.mjs             kiểm thử toàn bộ SQL trên PostGIS nhúng (PGlite)
-│   └── blender/export_lod.py   xuất mô hình Blender thành GLB LOD0/1/2
+│   ├── blender/export_web.py   xuất mô hình Blender → GLB cho web (khớp toạ độ CSDL, nén Draco)
+│   └── test-positioning.mjs    kiểm thử định vị trong nhà (PDR + bám tuyến)
 ├── Floor_Pic/                  ảnh mặt bằng render từ Blender (nguồn số hóa)
 ├── docs/ARCHITECTURE.md        kiến trúc, ERD, luồng nghiệp vụ
 └── docker-compose.yml          PostGIS + PostgREST
@@ -142,8 +143,9 @@ frontend/src/
 │   ├── routing/             costModel (đồng bộ SQL), dijkstra, instructions (turn-by-turn)
 │   └── parking/             trạng thái/loại ô, bảng giá
 ├── services/                adapters (PostgREST | local) + parking/routing service + simulator IoT
+│   └── positioning/         định vị trong nhà: PDR (bước chân + la bàn), bám tuyến, GPS, mô phỏng, giọng nói
 ├── gis/                     SceneView (Three.js), mapHost, PlanView2D (SVG)
-│   └── layers/              Building (LOD0/1), Floor (LOD1/2), SlotInstances, Route, Marker, Device (LOD3), Network
+│   └── layers/              Building (LOD1/2/3), Floor (trong nhà), SlotInstances, Route, Marker, Device, User, Network
 ├── ui/                      component dùng chung (FloorSwitcher, MapControls, BottomSheet…) + charts SVG
 ├── pages/<màn hình>/        mỗi màn hình Stitch = 1 thư mục (JS + CSS riêng); login/ cho bộ phận quản lý
 └── styles/                  design tokens (#FFC107, Be Vietnam Pro), layout, components
@@ -151,6 +153,51 @@ frontend/src/
 
 Frontend chỉ phụ thuộc hợp đồng dữ liệu của schema `api`; adapter cục bộ tái hiện đúng các hàm `ops.*` để demo offline.
 
-## 7. Mô hình Blender
+## 7. Mô hình Blender và 3 mức LOD hiển thị
 
-`tools/blender/export_lod.py` xuất `building_lod{0,1,2}.glb` vào `frontend/public/models/`. Bật `VITE_USE_GLB=true` để thay khối LOD0 dựng thủ tục bằng GLB. Script chưa được chạy thử trong phiên này (máy không có Blender) — kiểm tra gốc toạ độ khớp hệ cục bộ trước khi dùng (`--offset`).
+```powershell
+blender -b ..\bcons-green-topaz-detailed.blend --python tools\blender\export_web.py -- --out frontend\public\models
+```
+
+`export_web.py` xuất 2 file GLB nén Draco vào `frontend/public/models/`:
+
+| File | Nội dung | Kích thước |
+|---|---|---|
+| `building_lod2.glb` | vỏ 13 tầng căn hộ, tầng 1 shophouse, mái, 2 tầng hầm, mặt đất | ~55 nghìn mặt · 0,5 MB |
+| `building_detail.glb` | nội thất (giản lược Decimate), thiết bị mái, thiết bị an toàn, vạch sơn | ~216 nghìn mặt · 2,3 MB |
+
+Không xuất ô tô / xe máy (~5,8 triệu mặt): xe trên web vẽ theo trạng thái ô thời gian thực trong CSDL.
+Toạ độ được khớp về hệ cục bộ CSDL khi xuất (tháp theo `building.footprint`, hầm theo `building.podium`,
+cao độ tuyến tính từng đoạn theo cao độ sàn) — xem `building_meta.json`.
+
+Hiển thị trên web — tự chọn theo **độ cao camera so với mặt đất** (tòa nhà cao ~45 m), hoặc chọn tay ở nút *Mức chi tiết*.
+Nhãn ở đầu bản đồ hiện LOD đang dùng kèm độ cao camera; ngưỡng có vùng đệm ±8 m để không nhấp nháy:
+
+| LOD | Độ cao camera | Hiển thị |
+|---|---|---|
+| LOD3 · Chi tiết | 0–100 m | vật liệu Blender + nội thất + cắt mở tầng đang xem để thấy ô đỗ, phòng, tuyến đường |
+| LOD2 · Hình dáng | 100–250 m | hình khối thật từ Blender, một màu (sa bàn) — cả tòa nhà lọt khung hình |
+| LOD1 · Khối hộp | trên 250 m | hộp bao tháp + khối đế (dựng từ CSDL) — nhìn tổng thể khu vực |
+
+Đổi ngưỡng ở `frontend/src/config.js` → `lod: { detailBelow, shapeBelow, hysteresis }`.
+
+## 8. Dẫn đường trực tiếp (kiểu GPS)
+
+Màn hình *Chỉ đường* → **Bắt đầu**: chấm vị trí di chuyển theo thiết bị thật, camera bám theo, bước tiếp theo
+tự hiện khi đi tới, đọc hướng dẫn bằng giọng nói, đi lệch tuyến thì *Tìm lại*.
+
+| Nguồn vị trí | Dùng khi | Cách hoạt động |
+|---|---|---|
+| Cảm biến | đi bộ trong nhà, tầng hầm | gia tốc kế đếm bước (Weinberg) + con quay & la bàn, bám theo tuyến, chờ ở góc rẽ |
+| GPS | sân, cổng, ngoài trời | Geolocation → đổi WGS84 sang hệ cục bộ (nghịch đảo `indoor.to_wgs84`), chiếu lên tuyến |
+| Mô phỏng | demo trên máy tính | tự chạy theo tuyến, tốc độ ×1/×2/×4 |
+
+Chuyển tầng (thang máy / thang bộ) cần bấm xác nhận vì trình duyệt không đọc được áp kế.
+Điện thoại chỉ cho dùng cảm biến / GPS khi trang mở qua **HTTPS** (hoặc `localhost`):
+
+1. `npm run dev` trong `frontend/` — server dev chạy HTTPS (chứng chỉ tự ký) và mở trên mạng LAN.
+2. Điện thoại vào cùng Wi-Fi, mở địa chỉ *Network* mà Vite in ra (VD `https://192.168.1.16:5173`),
+   bỏ qua cảnh báo chứng chỉ (*Nâng cao → Tiếp tục*).
+3. Lần đầu Windows hỏi tường lửa cho Node.js → cho phép **Mạng riêng (Private)**.
+
+`npm run dev:http` chạy HTTP thường (khi không cần thử trên điện thoại).

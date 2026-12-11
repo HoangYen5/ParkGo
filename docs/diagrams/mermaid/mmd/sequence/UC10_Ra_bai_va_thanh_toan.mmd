@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  actor user as Người gửi xe
+  participant fe as Giao diện web (MyCarPage)
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  participant barrier as «device» Barrier / bảng LED
+  user->>fe: bấm “Ra bãi”, chọn cổng G1
+  fe->>pg: POST /rpc/check_out {plate, ticket, gate}
+  pg->>api: api.check_out()
+  api->>ops: session_by_ticket()
+  alt vé hợp lệ
+    api->>ops: complete_session(session, gate)
+    ops->>ops: calc_fee(loại xe, giờ vào, giờ ra)
+    ops->>db: phiên → COMPLETED (exited_at, exit_gate, fee_vnd) · ô → FREE
+    api-->>pg: JSON phiên + fee_vnd
+    pg-->>fe: 200
+    fe->>barrier: lệnh mở barrier
+    fe-->>user: hiện phí, xóa vé
+  else sai vé / phiên đã đóng
+    ops-->>api: RAISE 28000
+    pg-->>fe: 403
+    fe-->>user: báo vé không hợp lệ
+  end

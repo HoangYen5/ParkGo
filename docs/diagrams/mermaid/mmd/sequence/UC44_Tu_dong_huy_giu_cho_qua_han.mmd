@@ -1,0 +1,12 @@
+sequenceDiagram
+  autonumber
+  participant ops as Logic nghiệp vụ ops.*
+  participant db as Bảng CSDL PostGIS
+  ops->>ops: allocate_slot() → expire_reservations()
+  ops->>db: SELECT phiên WHERE status = 'RESERVED' AND reservation_expires_at ‹ now() FOR UPDATE SKIP LOCKED
+  db-->>ops: danh sách phiên quá hạn
+  loop với mỗi phiên quá hạn
+    ops->>db: set_change_context('EXPIRY') · phiên → EXPIRED
+    ops->>db: ô RESERVED → FREE (trigger log + pg_notify)
+  end
+  ops->>ops: trả số phiên đã hủy, tiếp tục cấp chỗ

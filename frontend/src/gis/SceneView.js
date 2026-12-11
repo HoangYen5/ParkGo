@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PALETTE } from './three/palette.js';
 import { createProjection } from './three/projection.js';
 import { BuildingLayer } from './layers/BuildingLayer.js';
@@ -8,6 +9,7 @@ import { RouteLayer } from './layers/RouteLayer.js';
 import { MarkerLayer } from './layers/MarkerLayer.js';
 import { DeviceLayer } from './layers/DeviceLayer.js';
 import { NetworkLayer } from './layers/NetworkLayer.js';
+import { UserLayer } from './layers/UserLayer.js';
 import { CONFIG } from '../config.js';
 
 /** Hệ số quy đổi khoảng cách camera ↔ zoom của camera trực giao (2D) */
@@ -27,7 +29,9 @@ export class SceneView {
     this.activeLevelId = model.parkingLevels[0]?.id ?? model.levels[0].id;
     this.viewMode = '3D';
     this.lodMode = 'AUTO';
-    this.currentLod = 2;
+    this.currentLod = 3;
+    this.lodKey = '';
+    this.cutaway = true;
     this.ghostLevels = new Set();
     this.slotStates = new Map();
     this.clock = new THREE.Clock();
@@ -47,8 +51,13 @@ export class SceneView {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    // AgX = tone mapping mặc định của Blender → màu vật liệu gần với khung nhìn Blender
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.localClippingEnabled = true; // mặt cắt tầng (LOD3)
+    this.isMobile = window.matchMedia('(pointer: coarse)').matches;
+    this.renderer.shadowMap.enabled = !this.isMobile;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.dom = this.renderer.domElement;
     this.dom.className = 'scene-canvas';
     this.resizeObserver = new ResizeObserver(() => this.#resize());
@@ -57,11 +66,20 @@ export class SceneView {
   #initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(PALETTE.background);
-    this.scene.fog = new THREE.Fog(PALETTE.background, 380, 900);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfbf, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-    sun.position.set(120, 220, 90);
-    this.scene.add(sun);
+    this.scene.fog = new THREE.Fog(PALETTE.background, 700, 1800); // xa đủ để LOD1 (camera > 250 m) vẫn rõ
+    // Ánh sáng môi trường (IBL) cho vật liệu PBR xuất từ Blender (Principled BSDF → glTF)
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.55;
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfbf, 0.9));
+    const sun = new THREE.DirectionalLight(0xfff6e8, 2.2);
+    sun.position.set(110, 180, 70);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 450 });
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.04;
+    this.scene.add(sun, sun.target);
   }
 
   #initCameras() {
@@ -79,19 +97,25 @@ export class SceneView {
     c.screenSpacePanning = true;
     c.maxPolarAngle = Math.PI * 0.47;
     c.minDistance = 12;
-    c.maxDistance = 700;
-    c.addEventListener('start', () => { this.tween = null; });
+    c.maxDistance = 900;
+    c.addEventListener('start', () => {
+      this.tween = null;
+      // Người dùng tự kéo bản đồ khi đang dẫn đường → tạm thôi bám theo
+      if (this.follow && !this.follow.paused) { this.follow.paused = true; this.emit('followchange', false); }
+    });
     return c;
   }
 
   #initLayers() {
     this.building = new BuildingLayer(this.model, this.proj);
+    this.building.onChange(() => this.#applyLod(true));
     this.route = new RouteLayer(this.proj);
     this.markers = new MarkerLayer(this.proj);
     this.devices = new DeviceLayer(this.model, this.proj);
     this.network = new NetworkLayer(this.model, this.proj);
+    this.user = new UserLayer(this.proj);
     this.floorsGroup = new THREE.Group();
-    this.scene.add(this.building.group, this.floorsGroup, this.route.group, this.markers.group, this.devices.group, this.network.group);
+    this.scene.add(this.building.group, this.floorsGroup, this.route.group, this.markers.group, this.devices.group, this.network.group, this.user.group);
   }
 
   #initPicking() {
@@ -109,7 +133,7 @@ export class SceneView {
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const floor = this.floorLayers.get(this.activeLevelId);
-    if (!floor || this.currentLod < 2) return;
+    if (!floor || this.currentLod < 3) return;
     const hit = this.raycaster.intersectObjects(floor.pickables(), false)[0];
     if (!hit) { this.emit('emptyclick'); return; }
     if (hit.object.userData.kind === 'slots') this.emit('slotclick', hit.object.userData.slotIds[hit.instanceId]);
@@ -142,6 +166,7 @@ export class SceneView {
     const h = parent.clientHeight || 1;
     this.renderer.setSize(w, h, false);
     this.perspective.aspect = w / h;
+    this.#applyViewOffset(w, h);
     this.perspective.updateProjectionMatrix();
     const half = 70;
     this.ortho.left = -half * (w / h);
@@ -149,6 +174,23 @@ export class SceneView {
     this.ortho.top = half;
     this.ortho.bottom = -half;
     this.ortho.updateProjectionMatrix();
+  }
+
+  /**
+   * Vùng bị giao diện che (px): bảng điều khiển, banner… Tâm khung nhìn dời vào phần bản đồ còn trống
+   * để vị trí người dùng / điểm được căn giữa không nằm dưới bảng.
+   */
+  setViewInsets(insets = null) {
+    this.viewInsets = insets;
+    this.#resize();
+  }
+
+  #applyViewOffset(w, h) {
+    const i = this.viewInsets;
+    if (!i) { this.perspective.clearViewOffset(); return; }
+    const dx = ((i.right ?? 0) - (i.left ?? 0)) / 2;
+    const dy = ((i.bottom ?? 0) - (i.top ?? 0)) / 2;
+    this.perspective.setViewOffset(w, h, dx, dy, w, h);
   }
 
   /* ---------------------------- tầng & LOD ---------------------------- */
@@ -179,6 +221,7 @@ export class SceneView {
   }
 
   focusLevel(levelId, { instant = false, distance = 120 } = {}) {
+    if (this.following) return; // đang dẫn đường: camera bám theo người dùng
     const level = this.model.levelById.get(levelId);
     const poly = level.kind === 'PARKING' ? this.model.building.podium : this.model.building.footprint;
     const xs = poly.map((p) => p[0]);
@@ -242,28 +285,53 @@ export class SceneView {
     return this.camera.position.distanceTo(this.controls.target);
   }
 
+  /** Độ cao camera so với mặt đất (m, cao độ 0 = sàn tầng 1) */
+  get cameraAltitude() {
+    return this.camera.position.y;
+  }
+
+  /**
+   * LOD theo độ cao camera so với mặt đất (CONFIG.lod):
+   *   ≤ detailBelow (100 m)   → LOD3 chi tiết  (vật liệu Blender, nội thất, trong nhà tầng đang xem)
+   *   ≤ shapeBelow  (250 m)   → LOD2 hình dáng (hình khối Blender, một màu)
+   *   cao hơn                 → LOD1 khối hộp
+   * Có vùng đệm (hysteresis) quanh mỗi ngưỡng để không nhấp nháy khi camera đứng sát ngưỡng.
+   * Chế độ 2D luôn là LOD3 (mặt bằng tầng).
+   */
   #computeLod() {
     if (this.lodMode !== 'AUTO') return Number(this.lodMode);
-    if (this.viewMode === '2D') return 2;
-    const d = this.#cameraDistance();
-    if (d > CONFIG.lod.lod0From) return 0;
-    if (d > CONFIG.lod.lod1From) return 1;
-    if (d < CONFIG.lod.lod3Below) return 3;
-    return 2;
+    if (this.viewMode === '2D') return 3;
+    const { detailBelow, shapeBelow, hysteresis } = CONFIG.lod;
+    const alt = this.cameraAltitude;
+    const cur = this.currentLod;
+    const pad = (edge, finerNow) => edge + (finerNow ? hysteresis : -hysteresis);
+    if (alt <= pad(detailBelow, cur === 3)) return 3;
+    if (alt <= pad(shapeBelow, cur >= 2)) return 2;
+    return 1;
   }
 
   #applyLod(force = false) {
     const lod = this.#computeLod();
-    if (!force && lod === this.currentLod) return;
+    const near = lod === 3 && this.#cameraDistance() < CONFIG.lod.devicesBelow;
+    const key = `${lod}:${near}`;
+    if (!force && key === this.lodKey) return;
+    const lodChanged = lod !== this.currentLod;
+    this.lodKey = key;
     this.currentLod = lod;
-    this.building.update(lod, this.activeLevel, this.ghostLevels);
+    this.building.update(lod, this.activeLevel, this.ghostLevels, this.cutaway);
     const floor = this.floorLayers.get(this.activeLevelId);
     if (floor) {
-      floor.group.visible = lod >= 1;
-      floor.setDetail(lod);
+      floor.group.visible = lod === 3;
+      floor.setDetail(lod, { blenderShell: this.building.hasBlenderShell });
     }
-    this.devices.group.visible = lod >= 3;
-    this.emit('lod', lod);
+    this.devices.group.visible = near;
+    if (lodChanged || force) this.emit('lod', lod);
+  }
+
+  /** Bật / tắt mặt cắt tầng đang xem ở LOD3 (tắt = thấy toàn bộ tòa nhà chi tiết) */
+  setCutaway(on) {
+    this.cutaway = on;
+    this.#applyLod(true);
   }
 
   /* ---------------------------- dữ liệu động -------------------------- */
@@ -322,6 +390,63 @@ export class SceneView {
     return (Math.atan2(v.x, v.z) * 180) / Math.PI;
   }
 
+  /* ---------------------------- dẫn đường trực tiếp ------------------ */
+  /**
+   * Vị trí người dùng (chấm xanh). pose = { x, y, z, level, heading, course, accuracy, offRoute } | null
+   * Khi đang bám theo: camera đặt phía sau, hướng tuyến (course) quay lên trên màn hình.
+   */
+  setUserPose(pose) {
+    this.user.set(pose);
+    if (!pose) return;
+    if (this.follow) {
+      this.follow.pose = pose;
+      if (pose.course != null) this.follow.heading = pose.course;
+    }
+  }
+
+  /** Bật/tắt camera bám theo người dùng */
+  setFollow(on, { distance = 34, pitchDeg = 52 } = {}) {
+    this.follow = on ? { paused: false, pose: this.follow?.pose ?? null, heading: this.follow?.heading ?? 0, distance, pitch: (pitchDeg * Math.PI) / 180, yaw: null } : null;
+    if (on) this.tween = null;
+    this.emit('followchange', Boolean(on));
+  }
+
+  /** Quay lại bám theo sau khi người dùng kéo bản đồ */
+  resumeFollow() {
+    if (!this.follow) return;
+    this.follow.paused = false;
+    this.emit('followchange', true);
+  }
+
+  get following() { return Boolean(this.follow && !this.follow.paused); }
+
+  /** Làm mờ phần tuyến đã đi */
+  setRouteProgress(legIndex, s) { this.route.setProgress(legIndex, s); }
+
+  #updateFollow(dt) {
+    const f = this.follow;
+    if (!f || f.paused || !f.pose) return;
+    const target = this.proj.toVec3(f.pose.x, f.pose.y, f.pose.z);
+    const k = 1 - Math.exp(-dt * 3.5);
+    if (this.viewMode === '2D') {
+      const pos = target.clone().add(new THREE.Vector3(0, 400, 0.001));
+      this.controls.target.lerp(target, k);
+      this.camera.position.lerp(pos, k);
+      return;
+    }
+    // Hướng tuyến → góc phương vị camera (xoay mượt theo đường ngắn nhất)
+    const want = (f.heading * Math.PI) / 180;
+    if (f.yaw == null) f.yaw = want;
+    f.yaw += Math.atan2(Math.sin(want - f.yaw), Math.cos(want - f.yaw)) * (1 - Math.exp(-dt * 2.2));
+    const fwd = new THREE.Vector3(Math.sin(f.yaw), 0, -Math.cos(f.yaw));
+    const lookAt = target.clone().addScaledVector(fwd, f.distance * 0.28); // người dùng ở 1/3 dưới màn hình
+    const pos = lookAt.clone()
+      .addScaledVector(fwd, -f.distance * Math.cos(f.pitch))
+      .add(new THREE.Vector3(0, f.distance * Math.sin(f.pitch), 0));
+    this.controls.target.lerp(lookAt, k);
+    this.camera.position.lerp(pos, k);
+  }
+
   /* ---------------------------- vòng lặp ------------------------------ */
   #loop() {
     requestAnimationFrame(() => this.#loop());
@@ -335,9 +460,11 @@ export class SceneView {
       this.camera.position.lerpVectors(this.tween.fromP, this.tween.toP, k);
       if (this.tween.t >= 1) this.tween = null;
     }
+    this.#updateFollow(dt);
     this.controls.update();
     this.route.tick(t);
     this.markers.tick(t);
+    this.user.tick(t, dt);
     this.#applyLod();
     this.emit('frame', this.heading());
     this.renderer.render(this.scene, this.camera);

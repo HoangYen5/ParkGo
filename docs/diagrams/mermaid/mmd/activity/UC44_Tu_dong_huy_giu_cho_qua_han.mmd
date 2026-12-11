@@ -1,0 +1,19 @@
+flowchart TB
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n1((" "))
+    n2("allocate_slot gọi expire_reservations() trước mỗi lần cấp chỗ (có thể lập lịch chạy định kỳ)")
+    n3("Chọn phiên RESERVED có reservation_expires_at ‹ now() (FOR UPDATE SKIP LOCKED)")
+    n4{"Còn phiên quá hạn?"}
+    n5(((" ")))
+    n6("Phiên → EXPIRED; ô RESERVED → FREE; log nguồn EXPIRY")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 -->|"Không"| n5
+  n4 -->|"Có"| n6
+  n6 --> n3
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n5 startEnd
+  style L_sys fill:#fff2cc,stroke:#d6b656

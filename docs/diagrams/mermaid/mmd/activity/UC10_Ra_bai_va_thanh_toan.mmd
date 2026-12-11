@@ -1,0 +1,46 @@
+flowchart TB
+  subgraph L_user["Người gửi xe"]
+    direction TB
+    n1((" "))
+    n2("Tới cổng ra, mở Xe của tôi, bấm Ra bãi")
+    n3("Chọn cổng ra")
+    n12("Thanh toán tại cổng (ngoài hệ thống)")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n4("Gọi check_out(plate, ticket, gate)")
+    n7("Báo vé không hợp lệ")
+    n8(((" ")))
+    n11("Hiện phí phải trả, xóa vé trên thiết bị")
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n5("session_by_ticket: tìm phiên đang hoạt động")
+    n6{"Vé hợp lệ?"}
+    n9("complete_session: tính phí (UC14), phiên → COMPLETED")
+    n10("Ô → FREE (nếu còn RESERVED / OCCUPIED); log EXIT, pg_notify")
+  end
+  subgraph L_iot["Thiết bị IoT"]
+    direction TB
+    n13("Barrier cổng ra mở")
+    n14(((" ")))
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 -->|"Không"| n7
+  n7 --> n8
+  n6 -->|"Có"| n9
+  n9 --> n10
+  n10 --> n11
+  n11 --> n12
+  n12 --> n13
+  n13 --> n14
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n8,n14 startEnd
+  style L_user fill:#dae8fc,stroke:#6c8ebf
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656
+  style L_iot fill:#e1d5e7,stroke:#9673a6

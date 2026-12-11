@@ -1,0 +1,97 @@
+flowchart LR
+  %% Mermaid không có ký hiệu use case riêng: tác nhân = hình người (stadium), use case = hình bầu dục (stadium)
+  visitor(["👤 Khách vãng lai"]) -->|là| driver(["👤 Người gửi xe"])
+  resident(["👤 Cư dân"]) -->|là| driver
+  admin(["👤 Quản trị viên (ADMIN)"]) -->|kế thừa| op(["👤 Nhân viên vận hành (OPERATOR)"])
+  sensor(["📟 Cảm biến đỗ xe"])
+  rfid(["📟 Đầu đọc RFID / Barrier"])
+
+  subgraph SYS["Hệ thống ParkGo 3D"]
+    subgraph PUB["Phân hệ công khai — không cần đăng nhập"]
+      UC01(["UC01 Xem bản đồ 3D/2D theo tầng (LOD)"])
+      UC02(["UC02 Gửi xe — tìm và giữ chỗ trống"])
+      UC03(["UC03 Nhập biển số, cổng, loại xe"])
+      UC04(["UC04 Khai báo chủ xe cư dân"])
+      UC05(["UC05 Chỉ đường tới ô / căn hộ"])
+      UC06(["UC06 Xem xe của tôi (mở vé)"])
+      UC07(["UC07 Tìm xe theo biển số"])
+      UC08(["UC08 Hủy giữ chỗ"])
+      UC09(["UC09 Xác nhận đã đỗ"])
+      UC10(["UC10 Ra bãi và thanh toán"])
+      UC11(["UC11 Chỉ đường sơ tán"])
+      UC12(["UC12 Xếp hạng ô trống theo đường đi ngắn nhất"])
+      UC13(["UC13 Nhận mã vé điện tử"])
+      UC14(["UC14 Tính phí gửi xe"])
+    end
+    subgraph MGR["Phân hệ quản lý — đăng nhập JWT"]
+      UC20(["UC20 Đăng nhập / đăng xuất"])
+      UC21(["UC21 Giám sát bảng điều hành"])
+      UC22(["UC22 Quản lý phiên gửi xe"])
+      UC23(["UC23 Đổi trạng thái ô đỗ"])
+      UC24(["UC24 Khóa / mở khu vực"])
+      UC25(["UC25 Thống kê lấp đầy theo giờ"])
+      UC26(["UC26 Cho xe ra theo biển số"])
+      UC27(["UC27 Hủy giữ chỗ hộ khách"])
+      UC30(["UC30 Quản lý tài khoản nhân viên"])
+      UC31(["UC31 Quản lý dữ liệu không gian (LOD0–LOD3)"])
+      UC32(["UC32 Đặt lại mật khẩu / khóa tài khoản"])
+      UC33(["UC33 Kiểm tra topology mạng chỉ đường"])
+    end
+    subgraph DEV["Phân hệ thiết bị IoT — tự động"]
+      UC40(["UC40 Cập nhật trạng thái ô"])
+      UC41(["UC41 Ghi nhận xe cư dân vào bằng thẻ RFID"])
+      UC42(["UC42 Ghi nhận xe ra, mở barrier"])
+      UC43(["UC43 Phát sự kiện thời gian thực (pg_notify)"])
+      UC44(["UC44 Tự động hủy giữ chỗ quá hạn"])
+    end
+  end
+
+  driver --- UC01
+  driver --- UC02
+  driver --- UC05
+  driver --- UC06
+  driver --- UC07
+  driver --- UC10
+  driver --- UC11
+  UC02 -.->|«include»| UC03
+  UC02 -.->|«include»| UC12
+  UC02 -.->|«include»| UC13
+  UC04 -.->|«extend»| UC02
+  UC08 -.->|«extend»| UC06
+  UC09 -.->|«extend»| UC06
+  UC10 -.->|«include»| UC14
+
+  op --- UC20
+  op --- UC21
+  op --- UC22
+  op --- UC23
+  op --- UC24
+  admin --- UC30
+  admin --- UC31
+  admin --- UC33
+  UC21 -.->|«include»| UC20
+  UC25 -.->|«extend»| UC21
+  UC26 -.->|«extend»| UC22
+  UC27 -.->|«extend»| UC22
+  UC32 -.->|«extend»| UC30
+
+  sensor --- UC40
+  rfid --- UC41
+  rfid --- UC42
+  UC40 -.->|«include»| UC43
+  UC42 -.->|«include»| UC43
+  UC41 -.->|«include»| UC12
+  UC42 -.->|«include»| UC14
+
+  classDef actor fill:#fff,stroke:#333,stroke-width:2px
+  classDef pub fill:#dae8fc,stroke:#6c8ebf
+  classDef res fill:#d5e8d4,stroke:#82b366
+  classDef opr fill:#ffe6cc,stroke:#d79b00
+  classDef adm fill:#f8cecc,stroke:#b85450
+  classDef dev fill:#e1d5e7,stroke:#9673a6
+  class visitor,resident,driver,op,admin,sensor,rfid actor
+  class UC01,UC02,UC03,UC05,UC06,UC07,UC08,UC09,UC10,UC11,UC12,UC13,UC14 pub
+  class UC04 res
+  class UC20,UC21,UC22,UC23,UC24,UC25,UC26,UC27 opr
+  class UC30,UC31,UC32,UC33 adm
+  class UC40,UC41,UC42,UC43,UC44 dev

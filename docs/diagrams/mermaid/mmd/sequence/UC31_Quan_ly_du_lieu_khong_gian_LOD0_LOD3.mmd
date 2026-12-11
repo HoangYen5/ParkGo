@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor admin as Quản trị viên
+  participant fe as Giao diện web (AdminPage (spatial))
+  participant pg as PostgREST (schema api)
+  participant api as Hàm API api.*
+  participant db as Bảng CSDL PostGIS
+  admin->>fe: mở tab Dữ liệu không gian, chọn LOD2, tầng B1
+  fe->>pg: GET /lod_features?lod=eq.2&level_id=eq.B1 + Bearer
+  pg->>api: SET ROLE gis_admin · SELECT api.lod_features
+  api->>db: indoor.v_lod_features (ST_AsGeoJSON 3D)
+  db-->>api: đối tượng + hình học
+  pg-->>fe: 200 GeoJSON
+  fe-->>admin: bảng thuộc tính + tô sáng 3D
+  opt đổi trạng thái ô
+    fe->>pg: POST /rpc/set_slot_status
+    pg->>api: ops.set_slot_status()
+    api->>db: UPDATE parking_slot (log OPERATOR)
+    pg-->>fe: 200
+  end

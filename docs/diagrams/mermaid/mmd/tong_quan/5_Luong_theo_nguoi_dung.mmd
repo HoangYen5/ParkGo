@@ -1,0 +1,25 @@
+flowchart TB
+  subgraph V["Khách vãng lai — không đăng nhập"]
+    direction LR
+    v1["Bản đồ /map"] --> v2["Gửi xe /find<br>nhập biển số"] --> v3["Chọn ô gợi ý<br>→ nhận vé"] --> v4["Chỉ đường /navigate<br>cổng → ô"] --> v5["Xác nhận đã đỗ"] --> v6["Xe của tôi /my-car<br>tìm xe khi về"] --> v7["Ra bãi: biển số<br>+ mã vé, trả phí"]
+  end
+  subgraph R["Cư dân — không đăng nhập"]
+    direction LR
+    r1["Gửi xe /find<br>chọn Cư dân"] --> r2["Khai báo họ tên,<br>SĐT, căn hộ"] --> r3["Điểm đến = căn hộ<br>→ ô gần thang máy"] --> r4["Vé + chỉ đường<br>ô → căn hộ"] --> r5["Xe của tôi /my-car"] --> r6["Ra bãi: mã vé<br>hoặc thẻ RFID"]
+  end
+  subgraph O["Nhân viên vận hành — OPERATOR"]
+    direction LR
+    o1["Tiện ích /more<br>→ Đăng nhập"] --> o2["/login<br>JWT role operator"] --> o3["Điều hành /dashboard<br>KPI"] --> o4["Cho xe ra, hủy giữ chỗ,<br>đổi trạng thái ô"] --> o5["Khóa / mở khu vực"] --> o6["Đăng xuất"]
+    o3 -.-> o7["Thử mở /admin → 403 từ chối"]
+  end
+  subgraph A["Quản trị viên — ADMIN"]
+    direction LR
+    a1["/login<br>JWT role gis_admin"] --> a2["Điều hành /dashboard"] --> a3["Dữ liệu và TK /admin"] --> a4["Quản lý tài khoản<br>nhân viên"] --> a5["Kiểm tra LOD,<br>topology mạng"] --> a6["Đăng xuất"]
+  end
+  V ~~~ R ~~~ O ~~~ A
+  style V fill:#dae8fc,stroke:#6c8ebf
+  style R fill:#d5e8d4,stroke:#82b366
+  style O fill:#ffe6cc,stroke:#d79b00
+  style A fill:#f8cecc,stroke:#b85450
+  classDef deny fill:#fff,stroke:#b85450,stroke-dasharray:4,color:#b85450
+  class o7 deny

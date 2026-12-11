@@ -1,0 +1,35 @@
+flowchart TB
+  subgraph L_user["Người gửi xe"]
+    direction TB
+    n1((" "))
+    n2("Đỗ xe xong, bấm Xác nhận đã đỗ")
+  end
+  subgraph L_fe["Giao diện web"]
+    direction TB
+    n3("Gọi confirm_my_parking(plate, ticket)")
+    n9("Cập nhật vé: Đang đỗ; tô màu ô")
+    n10(((" ")))
+  end
+  subgraph L_sys["Hệ thống (API + CSDL)"]
+    direction TB
+    n4("session_by_ticket → lấy ô của phiên")
+    n5("confirm_parked(ô, 'APP')")
+    n6{"Ô đang RESERVED cho phiên?"}
+    n7("Giữ nguyên (cảm biến đã chuyển OCCUPIED trước đó)")
+    n8("Phiên → PARKED (parked_at); ô → OCCUPIED; log + pg_notify")
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 -->|"Không"| n7
+  n6 -->|"Có"| n8
+  n8 --> n9
+  n9 --> n10
+  n7 --> n9
+  classDef startEnd fill:#000,stroke:#000,color:#fff
+  class n1,n10 startEnd
+  style L_user fill:#dae8fc,stroke:#6c8ebf
+  style L_fe fill:#eef4fc,stroke:#6c8ebf
+  style L_sys fill:#fff2cc,stroke:#d6b656
