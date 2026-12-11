@@ -22,8 +22,9 @@ import { bakeByMaterial } from '../three/bake.js';
  * ở đây chỉ dời gốc về tâm bản đồ (projection.center). Mesh được gộp theo vật liệu khi nạp (bakeByMaterial).
  */
 const MODEL_URL = { lod2: '/models/building_lod2.glb', detail: '/models/building_detail.glb' };
-const CLAY = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.92, metalness: 0 });
-const CLAY_GLASS = new THREE.MeshStandardMaterial({ color: 0xc9d6dc, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.55 });
+// Lambert: rẻ hơn PBR nhiều (không lấy mẫu env map) — đủ cho bản sa bàn một màu
+const CLAY = new THREE.MeshLambertMaterial({ color: 0xf4f1ea, emissive: 0x4a4740 }); // emissive bù phần sáng của env map
+const CLAY_GLASS = new THREE.MeshLambertMaterial({ color: 0xc9d6dc, transparent: true, opacity: 0.55 });
 const CUT_ABOVE_FLOOR = 1.7; // m — mặt cắt ngang tầng đang xem (kiểu mặt bằng kiến trúc)
 
 /**
@@ -105,7 +106,7 @@ export class BuildingLayer {
   #buildGround() {
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(900, 96),
-      new THREE.MeshStandardMaterial({ color: PALETTE.ground, roughness: 1, clippingPlanes: [this.clipPlane] }),
+      new THREE.MeshLambertMaterial({ color: PALETTE.ground, clippingPlanes: [this.clipPlane] }), // phủ cả màn hình ở mọi LOD → giữ rẻ
     );
     ground.rotateX(-Math.PI / 2);
     ground.position.y = -0.35;

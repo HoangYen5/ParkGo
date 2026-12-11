@@ -49,7 +49,8 @@ export class SceneView {
   /* ---------------------------- khởi tạo ------------------------------ */
   #initRenderer() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.pixelRatio = Math.min(window.devicePixelRatio, 1.5); // GPU tích hợp: tô điểm ảnh là nút cổ chai
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // AgX = tone mapping mặc định của Blender → màu vật liệu gần với khung nhìn Blender
     this.renderer.toneMapping = THREE.AgXToneMapping;
@@ -58,6 +59,8 @@ export class SceneView {
     this.isMobile = window.matchMedia('(pointer: coarse)').matches;
     this.renderer.shadowMap.enabled = !this.isMobile;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Tòa nhà và mặt trời đứng yên → chỉ vẽ lại shadow map khi đổi LOD / tầng / mặt cắt (#applyLod)
+    this.renderer.shadowMap.autoUpdate = false;
     this.dom = this.renderer.domElement;
     this.dom.className = 'scene-canvas';
     this.resizeObserver = new ResizeObserver(() => this.#resize());
@@ -98,12 +101,28 @@ export class SceneView {
     c.maxPolarAngle = Math.PI * 0.47;
     c.minDistance = 12;
     c.maxDistance = 900;
+    c.addEventListener('end', () => this.#setLowRes(false));
     c.addEventListener('start', () => {
+      this.#setLowRes(true);
       this.tween = null;
       // Người dùng tự kéo bản đồ khi đang dẫn đường → tạm thôi bám theo
       if (this.follow && !this.follow.paused) { this.follow.paused = true; this.emit('followchange', false); }
     });
     return c;
+  }
+
+  /** Người dùng kéo / cuộn → vẽ ở ~70% độ phân giải cho mượt; thả tay 0,3 s thì nét lại (đuôi quán tính đã chậm) */
+  #setLowRes(on) {
+    clearTimeout(this.settleTimer);
+    if (on) {
+      if (!this.lowRes) this.renderer.setPixelRatio(this.pixelRatio * 0.7);
+      this.lowRes = true;
+      return;
+    }
+    this.settleTimer = setTimeout(() => {
+      this.lowRes = false;
+      this.renderer.setPixelRatio(this.pixelRatio);
+    }, 300);
   }
 
   #initLayers() {
@@ -323,6 +342,7 @@ export class SceneView {
     this.lodKey = key;
     this.currentLod = lod;
     this.building.update(lod, this.activeLevel, this.ghostLevels, this.cutaway);
+    this.renderer.shadowMap.needsUpdate = true;
     const floor = this.floorLayers.get(this.activeLevelId);
     if (floor) {
       floor.group.visible = lod === 4;
