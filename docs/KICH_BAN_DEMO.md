@@ -86,7 +86,7 @@ Hộp **Đã giữ chỗ cho xe của bạn**: ô đỗ, hạn giữ chỗ (15 p
 Tab 1 → bấm **Bắt đầu dẫn đường**. HUD trên cùng: bước hiện tại, quãng đường còn lại, thanh tiến độ.
 - Bấm **Bước tiếp** qua: *Qua Cổng G1 – quẹt thẻ RFID* → *Theo ramp xuống Tầng hầm B1* → *Lái thẳng … rồi rẽ …*.
 - Bấm **Toàn tuyến** để thấy cả tuyến 3D đi qua nhiều tầng.
-- Nhãn đầu bản đồ (VD *LOD4 Nội thất · 41 m*): cuộn chuột ra xa → lần lượt LOD3 Kiến trúc (>100 m), LOD2 Có mái (>180 m), LOD1 Khối (>300 m) — đúng 4 mức CityGML trong slide.
+- Nhãn đầu bản đồ (VD *LOD3 Chi tiết · 41 m*): cuộn chuột ra xa → lần lượt LOD2 Mặt bằng tầng (>100 m), LOD1 Khối (>180 m), LOD0 Dấu chân (>300 m) — đúng bảng 4 mức LOD trong báo cáo.
   > "Mức chi tiết tự đổi theo độ cao camera: gần thì thấy ô đỗ, xa thì chỉ còn khối tòa nhà."
 - *(Tùy chọn, ~20 s)* Khung **Dẫn đường trực tiếp** → chọn **Mô phỏng** → **Bắt đầu**: chấm vị trí tự chạy theo tuyến, bước tự chuyển.
   > "Trên điện thoại, vị trí lấy từ cảm biến bước chân + la bàn trong hầm, GPS ngoài trời."

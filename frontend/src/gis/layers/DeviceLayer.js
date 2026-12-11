@@ -10,7 +10,7 @@ const TYPE_COLOR = {
   LED_SIGN: PALETTE.amber,
 };
 
-/** LOD4 – thiết bị IoT (cảm biến trần ô đỗ, camera, RFID, barrier) */
+/** LOD3 – thiết bị IoT (cảm biến trần ô đỗ, camera, RFID, barrier) */
 export class DeviceLayer {
   constructor(model, projection) {
     this.model = model;

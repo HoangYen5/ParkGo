@@ -145,7 +145,7 @@ frontend/src/
 ├── services/                adapters (PostgREST | local) + parking/routing service + simulator IoT
 │   └── positioning/         định vị trong nhà: PDR (bước chân + la bàn), bám tuyến, GPS, mô phỏng, giọng nói
 ├── gis/                     SceneView (Three.js), mapHost, PlanView2D (SVG)
-│   └── layers/              Building (LOD1–4), Floor (trong nhà), SlotInstances, Route, Marker, Device, User, Network
+│   └── layers/              Building (LOD0–3), Floor (trong nhà), SlotInstances, Route, Marker, Device, User, Network
 ├── ui/                      component dùng chung (FloorSwitcher, MapControls, BottomSheet…) + charts SVG
 ├── pages/<màn hình>/        mỗi màn hình Stitch = 1 thư mục (JS + CSS riêng); login/ cho bộ phận quản lý
 └── styles/                  design tokens (#FFC107, Be Vietnam Pro), layout, components
@@ -153,7 +153,7 @@ frontend/src/
 
 Frontend chỉ phụ thuộc hợp đồng dữ liệu của schema `api`; adapter cục bộ tái hiện đúng các hàm `ops.*` để demo offline.
 
-## 7. Mô hình Blender và 4 mức LOD hiển thị (CityGML)
+## 7. Mô hình Blender và 4 mức LOD hiển thị
 
 ```powershell
 blender -b ..\bcons-green-topaz-detailed.blend --python tools\blender\export_web.py -- --out frontend\public\models
@@ -173,15 +173,16 @@ cao độ tuyến tính từng đoạn theo cao độ sàn) — xem `building_me
 Hiển thị trên web — tự chọn theo **độ cao camera so với mặt đất** (tòa nhà cao ~45 m), hoặc chọn tay ở nút *Mức chi tiết*.
 Nhãn ở đầu bản đồ hiện LOD đang dùng kèm độ cao camera; ngưỡng có vùng đệm ±8 m để không nhấp nháy:
 
-| LOD | Độ cao camera | Hiển thị |
-|---|---|---|
-| LOD4 · Nội thất | 0–100 m | cắt mở tầng đang xem: ô đỗ, phòng, tuyến đường, thiết bị IoT (từ CSDL) |
-| LOD3 · Kiến trúc | 100–180 m | vật liệu Blender + ban công, chi tiết mặt ngoài, thiết bị mái — nhìn từ ngoài, không cắt |
-| LOD2 · Có mái | 180–300 m | hình khối thật từ Blender (mái, sân, lối xuống hầm), một màu kiểu sa bàn |
-| LOD1 · Khối | trên 300 m | đùn `building.footprint` tới đỉnh mái, mái phẳng (dựng từ CSDL) |
+| Mức | Nội dung biểu diễn | Mục đích sử dụng | Độ cao camera | Trên bản đồ |
+|---|---|---|---|---|
+| LOD 0 | Dấu chân công trình và phạm vi khu đất | Định vị tổng thể và chọn công trình | trên 300 m | `building.footprint` + khối đế vẽ phẳng trên mặt đất |
+| LOD 1 | Khối công trình và khối tầng đơn giản | Quan sát cấu trúc chiều đứng | 180–300 m | vỏ từng tầng từ Blender, một màu (thiếu GLB: khối tầng đùn từ CSDL) |
+| LOD 2 | Mặt bằng tầng, vùng đỗ, hành lang, lối dốc | Quản lý và phân tích mạng | 100–180 m | cắt mở tầng đang xem; vùng/phòng, nhãn cổng–thang–lối thoát, mạng đường đi |
+| LOD 3 | Ô đỗ, cửa, cột, thiết bị và chi tiết cần thiết | Dẫn đường cục bộ và vận hành | 0–100 m, chế độ 2D | thêm ô đỗ + xe thời gian thực, cột, cửa, barie, nội thất, thiết bị IoT |
 
-Các mức theo CityGML (slide Chương 5). Thiếu GLB thì LOD2–4 dùng khối LOD1 làm vỏ.
-Đổi ngưỡng ở `frontend/src/config.js` → `lod: { interiorBelow, detailBelow, shapeBelow, hysteresis }`.
+Cùng cách đánh số LOD0–3 với CSDL (`indoor.v_lod_features`) và trang Quản trị.
+Mesh GLB được gộp theo vật liệu khi nạp (`gis/three/bake.js`) để giảm draw call.
+Đổi ngưỡng ở `frontend/src/config.js` → `lod: { detailBelow, planBelow, blockBelow, hysteresis }`.
 
 ## 8. Dẫn đường trực tiếp (kiểu GPS)
 
